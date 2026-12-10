@@ -70,6 +70,7 @@ export default function ReportSubmissionForm({ regions, report, action = createR
         objectKeys.push(signed.objectKey);
       }
 
+      formData.delete("photos");
       formData.set("mediaObjectKeys", JSON.stringify(objectKeys));
       await action(formData);
     } catch (caught) {

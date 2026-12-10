@@ -48,6 +48,8 @@ export default function ProgressSubmissionForm({ reportId }: Props) {
 
       if (before) formData.set("beforeObjectKey", await upload(before));
       if (after) formData.set("afterObjectKey", await upload(after));
+      formData.delete("beforePhoto");
+      formData.delete("afterPhoto");
       await progressAction(formData);
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Progres tidak dapat disimpan.");
