@@ -1,0 +1,67 @@
+
+/* bilah kepala ikut tergulir lalu menempel di tepi atas */
+.header-situs {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background-color: #ffffff;
+    border-bottom: 1px solid #e7e5e4;
+}
+
+/* kartu harga menjadi titik acuan bagi anak yang absolut */
+.kartu-harga {
+    position: relative;
+    margin-bottom: 1rem;
+    padding: 1.5rem;
+    background-color: #ffffff;
+    border: 1px solid #e7e5e4;
+    border-radius: 12px;
+}
+
+/* lencana menembus keluar tepi atas kartu Pro */
+.lencana {
+    position: absolute;
+    top: -12px;
+    right: 16px;
+    background-color: #c2410c;
+    color: #ffffff;
+    padding: 4px 12px;
+    border-radius: 999px;
+}
+
+/* dropdown menempel di bawah butir induknya */
+.punya-submenu {
+    position: relative;
+}
+
+.submenu {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    z-index: 20;
+    min-width: 190px;
+    list-style: none;
+    margin: 0;
+    padding: 0.5rem;
+    background-color: #ffffff;
+    border: 1px solid #e7e5e4;
+    border-radius: 12px;
+}
+
+.punya-submenu:hover .submenu,
+.punya-submenu:focus-within .submenu {
+    display: block;
+}
+
+/* percobaan sejarah: tiga kolom dengan float */
+.kartu-testimoni {
+    float: left;
+    width: 30%;
+    margin: 0 1.5% 1.25rem;
+}
+
+/* tambalan clear */
+#faq {
+    clear: left;
+}
