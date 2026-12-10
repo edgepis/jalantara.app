@@ -2,6 +2,7 @@ import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { listReports } from "@/lib/firestore-data";
+import AppHeader from "@/components/AppHeader";
 
 export const instant = false;
 
@@ -13,19 +14,19 @@ export default async function AdminReportsPage() {
   const labels: Record<string,string> = {SUBMITTED:"Masuk",ACCEPTED:"Diterima",REJECTED:"Ditolak",SCHEDULED:"Dijadwalkan",IN_PROGRESS:"Dalam Perbaikan",COMPLETED:"Selesai"};
   const severities: Record<string,string> = {LIGHT:"Ringan",MEDIUM:"Sedang",HEAVY:"Berat"};
   return (
-    <main className="min-h-screen bg-slate-100 md:grid md:grid-cols-[240px_1fr]">
-      <aside className="border-b border-slate-200 bg-white p-5 md:min-h-screen md:border-b-0 md:border-r">
-        <Link href="/" className="text-lg font-bold">Jalantara Admin</Link>
-        <nav className="mt-6 flex gap-2 md:flex-col" aria-label="Navigasi admin">
-          <Link href="/admin/laporan" className="rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-800">Antrean laporan</Link>
-          <Link href="/admin/rekap" className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600">Rekap</Link>
+    <main className="admin-shell">
+      <aside className="admin-sidebar">
+        <AppHeader variant="admin" />
+        <nav className="admin-nav" aria-label="Navigasi admin">
+          <Link href="/admin/laporan" aria-current="page">Antrean laporan</Link>
+          <Link href="/admin/rekap">Rekap wilayah</Link>
         </nav>
       </aside>
-      <section className="p-5 md:p-8">
-        <div className="flex items-end justify-between">
+      <section className="admin-content">
+        <div className="admin-heading">
           <div>
-            <p className="text-sm text-slate-500">Dashboard admin</p>
-            <h1 className="mt-1 text-3xl font-bold">Antrean laporan</h1>
+            <p className="section-kicker">Dashboard petugas</p>
+            <h1>Antrean laporan</h1>
           </div>
           <Link href="/admin/rekap" className="hidden rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold sm:block">Lihat rekap</Link>
         </div>

@@ -56,32 +56,35 @@ export default function PublicMapExplorer({ reports }: { reports: PublicReportPo
   );
 
   return (
-    <section className="mx-auto grid max-w-[1440px] gap-5 px-5 py-5 md:px-8 lg:grid-cols-[280px_minmax(0,1fr)]">
-      <aside className="rounded-2xl border border-slate-200 bg-white p-4">
-        <h1 className="text-xl font-bold">Peta laporan jalan</h1>
-        <p className="mt-1 text-sm leading-6 text-slate-600">
-          Titik publik menampilkan laporan yang sudah diterima atau diverifikasi.
+    <section className="public-map-shell">
+      <aside className="public-map-sidebar">
+        <div>
+          <p className="section-kicker">Jaringan jalan publik</p>
+          <h1>Peta laporan jalan</h1>
+        </div>
+        <p className="sidebar-intro">
+          Temukan kerusakan dan pantau tindak lanjut perbaikan di sekitar Anda.
         </p>
 
-        <div className="mt-5 space-y-4">
-          <label className="block">
-            <span className="text-sm font-semibold">Wilayah</span>
+        <div className="filter-group">
+          <label>
+            <span>Wilayah</span>
             <select
               value={region}
               onChange={(event) => setRegion(event.target.value)}
-              className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"
+              className="form-select"
             >
               {regions.map((item) => (
                 <option key={item}>{item}</option>
               ))}
             </select>
           </label>
-          <label className="block">
-            <span className="text-sm font-semibold">Status</span>
+          <label>
+            <span>Status</span>
             <select
               value={status}
               onChange={(event) => setStatus(event.target.value)}
-              className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm"
+              className="form-select"
             >
               {["Semua status", "Diterima", "Dijadwalkan", "Dalam Perbaikan", "Selesai"].map((item) => (
                 <option key={item}>{item}</option>
@@ -90,33 +93,31 @@ export default function PublicMapExplorer({ reports }: { reports: PublicReportPo
           </label>
         </div>
 
-        <div className="mt-5 border-t border-slate-200 pt-4">
-          <p className="text-sm font-semibold">Ringkasan publik</p>
-          <dl className="mt-3 grid grid-cols-2 gap-3">
-            <div className="rounded-xl bg-slate-50 p-3">
-              <dt className="text-xs text-slate-500">Terdaftar</dt>
-              <dd className="mt-1 text-xl font-bold">{filteredReports.length}</dd>
+        <div className="public-summary">
+          <p>Ringkasan wilayah</p>
+          <dl>
+            <div>
+              <dt>Laporan aktif</dt>
+              <dd>{filteredReports.filter((report) => report.status !== "COMPLETED").length}</dd>
             </div>
-            <div className="rounded-xl bg-slate-50 p-3">
-              <dt className="text-xs text-slate-500">Selesai</dt>
-              <dd className="mt-1 text-xl font-bold">
-                {filteredReports.filter((report) => report.status === "COMPLETED").length}
-              </dd>
+            <div>
+              <dt>Selesai</dt>
+              <dd>{filteredReports.filter((report) => report.status === "COMPLETED").length}</dd>
             </div>
           </dl>
         </div>
 
-        <p className="mt-5 text-xs leading-5 text-slate-500">
-          Masuk untuk melihat detail laporan atau menyampaikan laporan baru.
-        </p>
+        <Link href="/laporan/baru" className="report-cta">
+          Laporkan kerusakan
+        </Link>
       </aside>
 
-      <div className="relative min-h-[520px] overflow-hidden rounded-2xl border border-slate-300 lg:min-h-[calc(100vh-145px)]">
+      <div className="public-map-canvas">
         <MapContainer
           center={[-6.914744, 107.60981]}
           zoom={11}
           scrollWheelZoom
-          className="h-[520px] w-full lg:h-[calc(100vh-145px)]"
+          className="public-leaflet"
           aria-label="Peta laporan jalan publik"
         >
           <TileLayer

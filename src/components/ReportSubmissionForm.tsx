@@ -79,17 +79,21 @@ export default function ReportSubmissionForm({ regions, report, action = createR
   }
 
   return (
-    <form onSubmit={submit} className="mx-auto max-w-3xl px-5 py-8">
-      <div className="mt-7 space-y-5 rounded-2xl border border-slate-200 bg-white p-5 md:p-7">
-        <div>
-          <label className="text-sm font-semibold">Pin lokasi</label>
-          <div className="mt-2">
-            <ReportMapLoader initialPosition={report ? [report.latitude, report.longitude] : undefined} />
+    <form onSubmit={submit} className="report-form-layout">
+      <div className="report-form-card report-form-location">
+        <div className="form-card-heading">
+          <span>1</span>
+          <div>
+            <h2>Lokasi kerusakan</h2>
+            <p>Geser pin pada peta atau gunakan lokasi perangkat.</p>
           </div>
         </div>
-        <label className="block text-sm font-semibold">
-          Wilayah
-          <select name="regionId" defaultValue={report?.regionId || regions[0]?.id || ""} required disabled={regions.length === 0} className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3">
+        <div className="location-map">
+            <ReportMapLoader initialPosition={report ? [report.latitude, report.longitude] : undefined} />
+        </div>
+        <label className="form-field">
+          <span>Wilayah</span>
+          <select name="regionId" defaultValue={report?.regionId || regions[0]?.id || ""} required disabled={regions.length === 0} className="form-select">
             {regions.length === 0 ? (
               <option value="">Wilayah belum dikonfigurasi</option>
             ) : (
@@ -97,34 +101,48 @@ export default function ReportSubmissionForm({ regions, report, action = createR
             )}
           </select>
         </label>
-        <label className="block text-sm font-semibold">
-          Nama jalan atau patokan
-          <input name="streetReference" defaultValue={report?.streetReference} required minLength={3} className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3" placeholder="Contoh: depan Balai Kota" />
+        <label className="form-field">
+          <span>Nama jalan atau patokan</span>
+          <input name="streetReference" defaultValue={report?.streetReference} required minLength={3} className="form-input" placeholder="Contoh: depan Balai Kota" />
         </label>
-        <label className="block text-sm font-semibold">
-          Deskripsi
-          <textarea name="description" defaultValue={report?.description} required minLength={10} className="mt-2 min-h-28 w-full rounded-lg border border-slate-300 px-3 py-3" placeholder="Jelaskan kondisi kerusakan" />
+      </div>
+
+      <div className="report-form-card report-form-details">
+        <div className="form-card-heading">
+          <span>2</span>
+          <div>
+            <h2>Detail laporan</h2>
+            <p>Bantu petugas memahami kerusakan dengan jelas.</p>
+          </div>
+        </div>
+        <label className="form-field">
+          <span>Deskripsi singkat</span>
+          <textarea name="description" defaultValue={report?.description} required minLength={10} className="form-textarea" placeholder="Jelaskan kondisi kerusakan" />
         </label>
-        <fieldset>
-          <legend className="text-sm font-semibold">Tingkat kerusakan</legend>
-          <div className="mt-2 grid gap-2 sm:grid-cols-3">
+        <fieldset className="severity-fieldset">
+          <legend>Tingkat kerusakan</legend>
+          <div className="severity-options">
             {["Ringan", "Sedang", "Berat"].map((level) => (
-              <label key={level} className="flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-3 text-sm">
+              <label key={level}>
                 <input type="radio" name="severity" value={level} defaultChecked={report ? report.severity === (level === "Ringan" ? "LIGHT" : level === "Berat" ? "HEAVY" : "MEDIUM") : level === "Sedang"} required /> {level}
               </label>
             ))}
           </div>
         </fieldset>
-        <label className="block text-sm font-semibold">
-          Foto (1–3, JPG/PNG/WebP, maks. 5 MB per foto)
-          <input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required className="mt-2 block w-full rounded-lg border border-slate-300 p-2 text-sm" />
+        <label className="form-field photo-field">
+          <span>Foto kerusakan</span>
+          <span className="photo-help">1–3 foto, JPG/PNG/WebP, maks. 5 MB per foto</span>
+          <input name="photos" type="file" accept="image/jpeg,image/png,image/webp" multiple required />
         </label>
       </div>
-      {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-      {regions.length === 0 && <p role="alert" className="mt-4 text-sm text-red-700">Admin perlu menyiapkan wilayah sebelum laporan dapat dibuat.</p>}
-      <button disabled={pending || regions.length === 0} type="submit" className="mt-5 w-full rounded-lg bg-blue-700 px-4 py-3 font-semibold text-white disabled:opacity-50 sm:w-auto">
-        {pending ? "Mengunggah dan mengirim..." : "Kirim laporan"}
-      </button>
+
+      <div className="report-form-actions">
+        {error && <p role="alert" className="error-message">{error}</p>}
+        {regions.length === 0 && <p role="alert" className="error-message">Admin perlu menyiapkan wilayah sebelum laporan dapat dibuat.</p>}
+        <button disabled={pending || regions.length === 0} type="submit" className="primary-action">
+          {pending ? "Mengunggah dan mengirim..." : "Kirim laporan"}
+        </button>
+      </div>
     </form>
   );
 }

@@ -2,6 +2,7 @@ import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getReportSummary } from "@/lib/firestore-data";
+import AppHeader from "@/components/AppHeader";
 
 export const instant = false;
 
@@ -12,13 +13,24 @@ export default async function SummaryPage() {
   const { total, active, complete, rows } = await getReportSummary();
 
   return (
-    <main className="min-h-screen bg-slate-100 p-5 md:p-8">
-      <div className="mx-auto max-w-5xl">
-        <Link href="/admin/laporan" className="text-sm font-semibold text-blue-700">← Antrean laporan</Link>
-        <h1 className="mt-4 text-3xl font-bold">Rekap laporan</h1>
-        <div className="mt-6 grid gap-4 sm:grid-cols-3">
-          {[["Total", String(total)], ["Aktif", String(active)], ["Selesai", String(complete)]].map(([label, value]) => (
-            <div key={label} className="rounded-2xl border border-slate-200 bg-white p-5"><p className="text-sm text-slate-500">{label}</p><p className="mt-2 text-3xl font-bold">{value}</p></div>
+    <main className="admin-shell">
+      <aside className="admin-sidebar">
+        <AppHeader variant="admin" />
+        <nav className="admin-nav">
+          <Link href="/admin/laporan">Antrean laporan</Link>
+          <Link href="/admin/rekap" aria-current="page">Rekap wilayah</Link>
+        </nav>
+      </aside>
+      <section className="admin-content">
+        <div className="admin-heading">
+          <div>
+            <p className="section-kicker">Dashboard petugas</p>
+            <h1>Rekap laporan</h1>
+          </div>
+        </div>
+        <div className="summary-cards">
+          {[["Total laporan", String(total)], ["Masih aktif", String(active)], ["Sudah selesai", String(complete)]].map(([label, value]) => (
+            <div key={label}><p>{label}</p><strong>{value}</strong></div>
           ))}
         </div>
         <div className="mt-6 overflow-x-auto rounded-2xl border border-slate-200 bg-white">
@@ -27,7 +39,7 @@ export default async function SummaryPage() {
             <tbody>{rows.map((row) => <tr key={row.region} className="border-b border-slate-100 last:border-b-0"><td className="px-5 py-4 font-semibold">{row.region}</td><td className="px-5 py-4">{row.total}</td><td className="px-5 py-4">{row.active}</td><td className="px-5 py-4">{row.complete}</td></tr>)}</tbody>
           </table>
         </div>
-      </div>
+      </section>
     </main>
   );
 }

@@ -27,6 +27,8 @@ export default function ReportMap({
   initialPosition?: [number, number];
 }) {
   const [position, setPosition] = useState<[number, number]>(initialPosition);
+  const [locating, setLocating] = useState(false);
+  const [locationError, setLocationError] = useState("");
   const mapCenter = useMemo(() => position, [position]);
 
   useEffect(() => {
@@ -34,8 +36,28 @@ export default function ReportMap({
     if (marker) marker.setAttribute("aria-label", "Pin lokasi laporan");
   }, [position]);
 
+  function useCurrentLocation() {
+    if (!navigator.geolocation) {
+      setLocationError("Perangkat tidak mendukung lokasi.");
+      return;
+    }
+    setLocating(true);
+    setLocationError("");
+    navigator.geolocation.getCurrentPosition(
+      (current) => {
+        setPosition([current.coords.latitude, current.coords.longitude]);
+        setLocating(false);
+      },
+      () => {
+        setLocationError("Lokasi ditolak atau tidak tersedia. Geser pin manual pada peta.");
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 },
+    );
+  }
+
   return (
-    <div className="relative h-56 overflow-hidden rounded-xl border border-slate-300">
+    <div className="relative h-full overflow-hidden">
       <input type="hidden" name="latitude" value={position[0]} />
       <input type="hidden" name="longitude" value={position[1]} />
       <MapContainer
@@ -52,6 +74,18 @@ export default function ReportMap({
         <Picker onPick={(lat, lng) => setPosition([lat, lng])} />
         <Marker position={position} icon={pin} />
       </MapContainer>
+      <button
+        type="button"
+        onClick={useCurrentLocation}
+        className="absolute bottom-3 left-1/2 z-[1000] -translate-x-1/2 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-[#183a73] shadow-md"
+      >
+        {locating ? "Mencari lokasi..." : "Gunakan lokasi saya"}
+      </button>
+      {locationError && (
+        <p role="alert" className="absolute left-3 right-3 top-3 z-[1000] rounded-lg bg-white px-3 py-2 text-xs font-semibold text-red-700 shadow-md">
+          {locationError}
+        </p>
+      )}
     </div>
   );
 }

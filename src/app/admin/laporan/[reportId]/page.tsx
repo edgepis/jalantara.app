@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { reviewReportAction } from "@/app/actions";
 import Link from "next/link";
 import { getPrivateMediaUrls, getReport } from "@/lib/firestore-data";
+import AppHeader from "@/components/AppHeader";
 
 export const instant = false;
 
@@ -19,12 +20,12 @@ export default async function AdminReportDetailPage({ params }: { params: Promis
   const severity = report.severity === "LIGHT" ? "Ringan" : report.severity === "HEAVY" ? "Berat" : "Sedang";
 
   return (
-    <main className="min-h-screen bg-slate-100 md:grid md:grid-cols-[240px_1fr]">
-      <aside className="border-b border-slate-200 bg-white p-5 md:min-h-screen md:border-b-0 md:border-r">
-        <Link href="/" className="text-lg font-bold">Jalantara Admin</Link>
-        <nav className="mt-6 flex flex-col">
-          <Link href="/admin/laporan" className="rounded-lg bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-800">Antrean laporan</Link>
-          <Link href="/admin/rekap" className="mt-1 rounded-lg px-3 py-2 text-sm font-semibold text-slate-600">Rekap</Link>
+    <main className="admin-shell">
+      <aside className="admin-sidebar">
+        <AppHeader variant="admin" />
+        <nav className="admin-nav">
+          <Link href="/admin/laporan" aria-current="page">Antrean laporan</Link>
+          <Link href="/admin/rekap">Rekap wilayah</Link>
         </nav>
       </aside>
       <section className="p-5 md:p-8">

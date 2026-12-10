@@ -11,6 +11,7 @@ type Props = {
 export default function AuthForm({ mode }: Props) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -53,21 +54,26 @@ export default function AuthForm({ mode }: Props) {
   return (
     <form onSubmit={submit} className="w-full">
       {mode === "register" && (
-        <label className="mt-6 block text-sm font-semibold">
-          Nama
-          <input name="name" required minLength={2} className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3" />
+        <label className="auth-form-field">
+          <span>Nama lengkap</span>
+          <input name="name" required minLength={2} className="form-input" />
         </label>
       )}
-      <label className={mode === "register" ? "mt-4 block text-sm font-semibold" : "mt-6 block text-sm font-semibold"}>
-        Email
-        <input name="email" type="email" required className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3" />
+      <label className="auth-form-field">
+        <span>Email</span>
+        <input name="email" type="email" required className="form-input" placeholder="nama@email.com" />
       </label>
-      <label className="mt-4 block text-sm font-semibold">
-        Kata sandi
-        <input name="password" type="password" required minLength={8} className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3" />
+      <label className="auth-form-field auth-password-field">
+        <span>Kata sandi</span>
+        <div>
+          <input name="password" type={showPassword ? "text" : "password"} required minLength={8} className="form-input" placeholder="Minimal 8 karakter" />
+          <button type="button" onClick={() => setShowPassword((shown) => !shown)}>
+            {showPassword ? "Sembunyikan" : "Tampilkan"}
+          </button>
+        </div>
       </label>
       {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-      <button disabled={pending || !isFirebaseClientConfigured()} type="submit" className="mt-6 w-full rounded-lg bg-blue-700 px-4 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
+      <button disabled={pending || !isFirebaseClientConfigured()} type="submit" className="primary-action mt-6 w-full">
         {pending ? "Memproses..." : mode === "register" ? "Buat akun" : "Masuk"}
       </button>
     </form>

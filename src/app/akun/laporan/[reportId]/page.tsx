@@ -6,6 +6,7 @@ import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getPrivateMediaUrls, getProgressUpdates, getReporterReport, getStatusHistory } from "@/lib/firestore-data";
+import AppHeader from "@/components/AppHeader";
 
 export const instant = false;
 
@@ -25,11 +26,9 @@ export default async function ReportDetailPage({ params }: { params: Promise<{ r
   const severity = report.severity === "LIGHT" ? "Ringan" : report.severity === "HEAVY" ? "Berat" : "Sedang";
 
   return (
-    <main className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white px-5 py-4">
-        <Link href="/akun/laporan" className="font-bold">Jalantara</Link>
-      </header>
-      <section className="mx-auto max-w-4xl px-5 py-8">
+    <main className="report-page">
+      <AppHeader />
+      <section className="report-page-inner">
         <Link href="/akun/laporan" className="text-sm font-semibold text-blue-700">← Semua laporan</Link>
         <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 md:p-7">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

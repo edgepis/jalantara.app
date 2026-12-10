@@ -3,6 +3,7 @@ import ReportSubmissionForm from "@/components/ReportSubmissionForm";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { listRegions } from "@/lib/firestore-data";
+import AppHeader from "@/components/AppHeader";
 
 export const instant = false;
 
@@ -13,14 +14,12 @@ export default async function NewReportPage() {
   const regions = await listRegions();
 
   return (
-    <main className="min-h-screen bg-slate-50">
-      <header className="border-b border-slate-200 bg-white px-5 py-4">
-        <Link href="/" className="font-bold text-slate-900">Jalantara</Link>
-      </header>
-      <div className="mx-auto max-w-3xl px-5 py-8">
-        <Link href="/" className="text-sm font-semibold text-blue-700">← Kembali ke peta</Link>
-        <h1 className="mt-5 text-3xl font-bold">Buat laporan kerusakan</h1>
-        <p className="mt-2 text-slate-600">Isi lokasi dan bukti untuk mengirimkan laporan kepada admin.</p>
+    <main className="report-page">
+      <AppHeader />
+      <div className="report-page-inner">
+        <Link href="/" className="report-page-back">← Kembali ke peta</Link>
+        <h1>Buat laporan jalan rusak</h1>
+        <p>Lengkapi foto, lokasi, dan tingkat kerusakan agar laporan mudah ditindaklanjuti.</p>
         <ReportSubmissionForm regions={regions} />
       </div>
     </main>
