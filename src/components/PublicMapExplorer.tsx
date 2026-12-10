@@ -114,7 +114,7 @@ export default function PublicMapExplorer({ reports }: { reports: PublicReportPo
 
       <div className="public-map-canvas">
         <MapContainer
-          center={[-6.914744, 107.60981]}
+          center={[-3.442, 114.832]}
           zoom={11}
           scrollWheelZoom
           className="public-leaflet"
@@ -134,6 +134,14 @@ export default function PublicMapExplorer({ reports }: { reports: PublicReportPo
                 <div className="min-w-44">
                   <p className="font-bold">{statusLabels[report.status]}</p>
                   <p className="mt-1 text-xs text-slate-600">{report.region}</p>
+                  <a
+                    href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${report.latitude},${report.longitude}&heading=0&pitch=0&fov=90`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-2 inline-block text-xs font-semibold text-blue-700"
+                  >
+                    Buka Street View
+                  </a>
                   <Link href="/masuk" className="mt-2 inline-block text-xs font-semibold text-blue-700">
                     Masuk untuk detail
                   </Link>

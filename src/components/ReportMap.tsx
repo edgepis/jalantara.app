@@ -22,7 +22,7 @@ function Picker({ onPick }: { onPick: (lat: number, lng: number) => void }) {
 }
 
 export default function ReportMap({
-  initialPosition = [-6.914744, 107.609810],
+  initialPosition = [-3.442, 114.832],
 }: {
   initialPosition?: [number, number];
 }) {
@@ -81,6 +81,14 @@ export default function ReportMap({
       >
         {locating ? "Mencari lokasi..." : "Gunakan lokasi saya"}
       </button>
+      <a
+        href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${position[0]},${position[1]}&heading=0&pitch=0&fov=90`}
+        target="_blank"
+        rel="noreferrer"
+        className="absolute right-3 top-3 z-[1000] rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-[#183a73] shadow-md"
+      >
+        Buka Street View
+      </a>
       {locationError && (
         <p role="alert" className="absolute left-3 right-3 top-3 z-[1000] rounded-lg bg-white px-3 py-2 text-xs font-semibold text-red-700 shadow-md">
           {locationError}

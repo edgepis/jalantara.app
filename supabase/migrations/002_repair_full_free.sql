@@ -195,7 +195,7 @@ values ('jalantara-media', 'jalantara-media', false)
 on conflict (id) do update set public = false;
 
 insert into public.regions (name)
-values ('Bandung'), ('Garut')
+values ('Banjarbaru'), ('Kalimantan Selatan')
 on conflict (name) do nothing;
 
 notify pgrst, 'reload schema';

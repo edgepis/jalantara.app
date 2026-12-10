@@ -142,6 +142,20 @@ async function main() {
   }
 
   await commitOperations(firestore, operations);
+
+  const activeRegionNames = new Set(regions.map((region) => region.name));
+  const existingRegions = await firestore.collection("regions").get();
+  const deactivationBatch = firestore.batch();
+  let hasDeactivation = false;
+  for (const region of existingRegions.docs) {
+    const name = String(region.data().name || "");
+    if (name && !activeRegionNames.has(name)) {
+      deactivationBatch.set(region.ref, { isActive: false }, { merge: true });
+      hasDeactivation = true;
+    }
+  }
+  if (hasDeactivation) await deactivationBatch.commit();
+
   sqlite.close();
   console.log(
     `Migrated ${regions.length} regions and ${reports.length} reports. ` +
