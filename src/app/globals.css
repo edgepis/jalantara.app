@@ -600,6 +600,49 @@ a {
   font-weight: 800;
 }
 
+.google-auth-button {
+  width: 100%;
+  min-height: 50px;
+  margin-top: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 1px solid #cfd8e7;
+  border-radius: 8px;
+  background: #fff;
+  color: #344054;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.google-auth-button svg {
+  width: 20px;
+  height: 20px;
+}
+
+.google-auth-button:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 2px;
+  color: #98a2b3;
+  font-size: 12px;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: #e4e7ec;
+}
+
 .page-heading-row {
   display: flex;
   align-items: flex-end;
