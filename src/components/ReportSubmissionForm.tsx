@@ -25,6 +25,11 @@ type SignedUpload = {
   token: string;
 };
 
+function isNextRedirect(error: unknown) {
+  return error instanceof Error &&
+    ("digest" in error && typeof error.digest === "string" && error.digest.startsWith("NEXT_REDIRECT"));
+}
+
 export default function ReportSubmissionForm({ regions, report, action = createReportAction }: Props) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -74,6 +79,7 @@ export default function ReportSubmissionForm({ regions, report, action = createR
       formData.set("mediaObjectKeys", JSON.stringify(objectKeys));
       await action(formData);
     } catch (caught) {
+      if (isNextRedirect(caught)) return;
       setError(caught instanceof Error ? caught.message : "Laporan tidak dapat dikirim.");
       setPending(false);
     }

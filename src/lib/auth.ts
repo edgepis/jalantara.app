@@ -1,5 +1,6 @@
 import "server-only";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 import { getFirebaseAdmin } from "@/lib/firebase-admin";
 
 export type SessionUser = {
@@ -15,6 +16,7 @@ export async function clearSession() {
 }
 
 export async function getSession(): Promise<SessionUser | null> {
+  await connection();
   const store = await cookies();
   const firebaseToken = store.get("jalantara_firebase_session")?.value;
   if (firebaseToken) {

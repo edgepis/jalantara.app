@@ -7,6 +7,11 @@ import { createSupabaseBrowserClient } from "@/lib/supabase";
 type Props = { reportId: string };
 type SignedUpload = { bucket: string; objectKey: string; token: string };
 
+function isNextRedirect(error: unknown) {
+  return error instanceof Error &&
+    ("digest" in error && typeof error.digest === "string" && error.digest.startsWith("NEXT_REDIRECT"));
+}
+
 export default function ProgressSubmissionForm({ reportId }: Props) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -52,6 +57,7 @@ export default function ProgressSubmissionForm({ reportId }: Props) {
       formData.delete("afterPhoto");
       await progressAction(formData);
     } catch (caught) {
+      if (isNextRedirect(caught)) return;
       setError(caught instanceof Error ? caught.message : "Progres tidak dapat disimpan.");
       setPending(false);
     }
