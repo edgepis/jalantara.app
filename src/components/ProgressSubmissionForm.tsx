@@ -17,6 +17,18 @@ export default function ProgressSubmissionForm({ reportId }: Props) {
   const [pending, setPending] = useState(false);
   const [status, setStatus] = useState("Dijadwalkan");
 
+  async function operationWithTimeout<T>(operation: Promise<T>, timeoutMs: number, label: string) {
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timeoutId = setTimeout(() => reject(new Error(`${label} melewati batas waktu. Periksa koneksi, lalu coba lagi.`)), timeoutMs);
+    });
+    try {
+      return await Promise.race([operation, timeout]);
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
+    }
+  }
+
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
@@ -37,16 +49,21 @@ export default function ProgressSubmissionForm({ reportId }: Props) {
     setPending(true);
     try {
       const upload = async (file: File) => {
-        const response = await fetch("/api/media/upload-url", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ contentType: file.type, size: file.size, context: "progress", reportId }),
-        });
+        const response = await operationWithTimeout(
+          fetch("/api/media/upload-url", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ contentType: file.type, size: file.size, context: "progress", reportId }),
+          }),
+          15000,
+          "Penyiapan foto",
+        );
         const signed = (await response.json()) as SignedUpload & { error?: string };
         if (!response.ok) throw new Error(signed.error || "URL unggah foto tidak dapat dibuat.");
-        const { error: uploadError } = await supabase.storage
+        const uploadOperation = supabase.storage
           .from(signed.bucket)
           .uploadToSignedUrl(signed.objectKey, signed.token, file, { contentType: file.type, upsert: false });
+        const { error: uploadError } = await operationWithTimeout(uploadOperation, 45000, "Unggah foto");
         if (uploadError) throw new Error(`Foto gagal diunggah: ${uploadError.message}`);
         return signed.objectKey;
       };

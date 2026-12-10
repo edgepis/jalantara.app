@@ -33,10 +33,24 @@ function isNextRedirect(error: unknown) {
 export default function ReportSubmissionForm({ regions, report, action = createReportAction }: Props) {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState("");
+
+  async function uploadWithTimeout<T>(operation: Promise<T>, timeoutMs: number, label: string) {
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timeoutId = setTimeout(() => reject(new Error(`${label} melewati batas waktu. Periksa koneksi, lalu coba lagi.`)), timeoutMs);
+    });
+    try {
+      return await Promise.race([operation, timeout]);
+    } finally {
+      if (timeoutId) clearTimeout(timeoutId);
+    }
+  }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setUploadProgress("");
 
     const form = event.currentTarget;
     const formData = new FormData(form);
@@ -56,28 +70,45 @@ export default function ReportSubmissionForm({ regions, report, action = createR
     setPending(true);
     try {
       const objectKeys: string[] = [];
-      for (const file of files) {
-        const signedResponse = await fetch("/api/media/upload-url", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ contentType: file.type, size: file.size }),
-        });
+      for (const [index, file] of files.entries()) {
+        setUploadProgress(`Menyiapkan foto ${index + 1} dari ${files.length}...`);
+        const signedResponse = await uploadWithTimeout(
+          fetch("/api/media/upload-url", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ contentType: file.type, size: file.size }),
+          }),
+          15000,
+          "Penyiapan foto",
+        );
         const signed = (await signedResponse.json()) as SignedUpload & { error?: string };
         if (!signedResponse.ok) throw new Error(signed.error || "URL unggah foto tidak dapat dibuat.");
 
-        const { error: uploadError } = await supabase.storage
+        setUploadProgress(`Mengunggah foto ${index + 1} dari ${files.length}...`);
+        const uploadOperation = supabase.storage
           .from(signed.bucket)
           .uploadToSignedUrl(signed.objectKey, signed.token, file, {
             contentType: file.type,
             upsert: false,
           });
+        const { error: uploadError } = await uploadWithTimeout(
+          uploadOperation,
+          45000,
+          `Unggah foto ${index + 1}`,
+        );
         if (uploadError) throw new Error(`Foto gagal diunggah: ${uploadError.message}`);
         objectKeys.push(signed.objectKey);
       }
 
+      setUploadProgress("Menyimpan laporan...");
       formData.delete("photos");
       formData.set("mediaObjectKeys", JSON.stringify(objectKeys));
-      await action(formData);
+      await uploadWithTimeout(
+        action(formData),
+        30000,
+        "Penyimpanan laporan",
+      );
+      setUploadProgress("");
     } catch (caught) {
       if (isNextRedirect(caught)) return;
       setError(caught instanceof Error ? caught.message : "Laporan tidak dapat dikirim.");
@@ -146,6 +177,11 @@ export default function ReportSubmissionForm({ regions, report, action = createR
       <div className="report-form-actions">
         {error && <p role="alert" className="error-message">{error}</p>}
         {regions.length === 0 && <p role="alert" className="error-message">Admin perlu menyiapkan wilayah sebelum laporan dapat dibuat.</p>}
+        {pending && uploadProgress && (
+          <p role="status" className="error-message" style={{ background: "#eef3fb", color: "#183a73" }}>
+            {uploadProgress}
+          </p>
+        )}
         <button disabled={pending || regions.length === 0} type="submit" className="primary-action">
           {pending ? "Mengunggah dan mengirim..." : "Kirim laporan"}
         </button>
