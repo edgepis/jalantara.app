@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getPrivateMediaUrls, getProgressUpdates, getReporterReport, getStatusHistory } from "@/lib/firestore-data";
 import AppHeader from "@/components/AppHeader";
+import ReportMapLoader from "@/components/ReportMapLoader";
 
 export const instant = false;
 
@@ -43,6 +44,12 @@ export default async function ReportDetailPage({ params }: { params: Promise<{ r
             <div><dt className="text-xs text-slate-500">Tingkat kerusakan</dt><dd className="mt-1 font-semibold">{severity}</dd></div>
             <div><dt className="text-xs text-slate-500">Tanggal laporan</dt><dd className="mt-1 font-semibold">{new Date(report.createdAt).toLocaleDateString("id-ID")}</dd></div>
           </dl>
+          <div className="mt-6 h-64 overflow-hidden rounded-xl border border-slate-300">
+            <ReportMapLoader
+              initialPosition={[report.latitude, report.longitude]}
+              readOnly
+            />
+          </div>
           {["SUBMITTED", "REJECTED"].includes(report.status) && (
             <div className="mt-5">
               <Link href={`/akun/laporan/${reportId}/ubah`} className="inline-flex rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white">

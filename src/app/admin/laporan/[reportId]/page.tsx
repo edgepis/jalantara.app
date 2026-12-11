@@ -4,6 +4,7 @@ import { reviewReportAction } from "@/app/actions";
 import Link from "next/link";
 import { getPrivateMediaUrls, getReport } from "@/lib/firestore-data";
 import AppHeader from "@/components/AppHeader";
+import ReportMapLoader from "@/components/ReportMapLoader";
 
 export const instant = false;
 
@@ -33,7 +34,12 @@ export default async function AdminReportDetailPage({ params }: { params: Promis
         <h1 className="mt-4 text-2xl font-bold">Tinjau {reportId}</h1>
         <div className="mt-6 grid gap-5 lg:grid-cols-[1fr_340px]">
           <div className="rounded-2xl border border-slate-200 bg-white p-5">
-            <div className="map-grid h-64 rounded-xl border border-slate-300" />
+            <div className="h-64 overflow-hidden rounded-xl border border-slate-300">
+              <ReportMapLoader
+                initialPosition={[report.latitude, report.longitude]}
+                readOnly
+              />
+            </div>
             <h2 className="mt-5 text-xl font-bold">{report.streetReference}</h2>
             <p className="mt-2 text-sm leading-6 text-slate-600">{report.description}</p>
             <dl className="mt-5 grid gap-4 border-t border-slate-200 pt-5 sm:grid-cols-3">

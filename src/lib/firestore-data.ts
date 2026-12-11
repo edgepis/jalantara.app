@@ -98,7 +98,14 @@ export async function listPublicReports() {
       longitude: Number(value.longitude),
       region: String(value.regionName || ""),
     };
-  });
+  }).filter((report) =>
+    Number.isFinite(report.latitude) &&
+    Number.isFinite(report.longitude) &&
+    report.latitude >= -90 &&
+    report.latitude <= 90 &&
+    report.longitude >= -180 &&
+    report.longitude <= 180,
+  );
 }
 
 export async function listReports() {

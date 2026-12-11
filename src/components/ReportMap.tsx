@@ -23,8 +23,10 @@ function Picker({ onPick }: { onPick: (lat: number, lng: number) => void }) {
 
 export default function ReportMap({
   initialPosition = [-3.442, 114.832],
+  readOnly = false,
 }: {
   initialPosition?: [number, number];
+  readOnly?: boolean;
 }) {
   const [position, setPosition] = useState<[number, number]>(initialPosition);
   const [locating, setLocating] = useState(false);
@@ -37,6 +39,7 @@ export default function ReportMap({
   }, [position]);
 
   function useCurrentLocation() {
+    if (readOnly) return;
     if (!navigator.geolocation) {
       setLocationError("Perangkat tidak mendukung lokasi.");
       return;
@@ -58,12 +61,12 @@ export default function ReportMap({
 
   return (
     <div className="relative h-full overflow-hidden">
-      <input type="hidden" name="latitude" value={position[0]} />
-      <input type="hidden" name="longitude" value={position[1]} />
+      {!readOnly && <input type="hidden" name="latitude" value={position[0]} />}
+      {!readOnly && <input type="hidden" name="longitude" value={position[1]} />}
       <MapContainer
         center={mapCenter}
-        zoom={13}
-        scrollWheelZoom={false}
+        zoom={readOnly ? 16 : 13}
+        scrollWheelZoom
         className="h-full w-full"
         aria-label="Peta pilih lokasi laporan"
       >
@@ -71,16 +74,18 @@ export default function ReportMap({
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
           url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
         />
-        <Picker onPick={(lat, lng) => setPosition([lat, lng])} />
+        {!readOnly && <Picker onPick={(lat, lng) => setPosition([lat, lng])} />}
         <Marker position={position} icon={pin} />
       </MapContainer>
-      <button
-        type="button"
-        onClick={useCurrentLocation}
-        className="absolute bottom-3 left-1/2 z-[1000] -translate-x-1/2 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-[#183a73] shadow-md"
-      >
-        {locating ? "Mencari lokasi..." : "Gunakan lokasi saya"}
-      </button>
+      {!readOnly && (
+        <button
+          type="button"
+          onClick={useCurrentLocation}
+          className="absolute bottom-3 left-1/2 z-[1000] -translate-x-1/2 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-[#183a73] shadow-md"
+        >
+          {locating ? "Mencari lokasi..." : "Gunakan lokasi saya"}
+        </button>
+      )}
       <a
         href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${position[0]},${position[1]}&heading=0&pitch=0&fov=90`}
         target="_blank"
