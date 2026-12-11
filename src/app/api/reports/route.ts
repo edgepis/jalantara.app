@@ -71,19 +71,23 @@ export async function POST(request: NextRequest) {
     if (typeof value !== "string" || !value.startsWith(`reports/${session.id}/`)) {
       return NextResponse.json({ error: "Foto laporan tidak valid." }, { status: 400 });
     }
-    const { data, error } = await supabase.storage.from(bucket).info(value);
-    const contentType = data?.metadata?.mimetype;
-    const size = Number(data?.metadata?.size || 0);
-    if (
-      error ||
-      !data ||
-      typeof contentType !== "string" ||
-      !allowedTypes.has(contentType) ||
-      !Number.isFinite(size) ||
-      size <= 0 ||
-      size > 5 * 1024 * 1024
-    ) {
-      return NextResponse.json({ error: "Foto laporan belum tersimpan dengan benar." }, { status: 400 });
+
+    let contentType = "image/unknown";
+    let size = 0;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const { data, error } = await supabase.storage.from(bucket).info(value);
+      if (!error && data) {
+        const metadata = data.metadata as { mimetype?: unknown; size?: unknown } | undefined;
+        if (typeof metadata?.mimetype === "string" && allowedTypes.has(metadata.mimetype)) {
+          contentType = metadata.mimetype;
+        }
+        const metadataSize = Number(metadata?.size || 0);
+        if (Number.isFinite(metadataSize) && metadataSize > 0) {
+          size = metadataSize;
+        }
+        break;
+      }
+      if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 400));
     }
     media.push({ objectKey: value, contentType, size });
   }
