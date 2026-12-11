@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { getSession } from "@/lib/auth";
 import { logoutAction } from "@/app/actions";
 
 type Props = {
@@ -19,8 +18,6 @@ function BrandMark({ inverse = false }: { inverse?: boolean }) {
 }
 
 export default async function AppHeader({ variant = "public" }: Props) {
-  const session = variant === "public" ? await getSession() : null;
-
   if (variant === "admin") {
     return (
       <header className="app-sidebar-header">
@@ -54,18 +51,7 @@ export default async function AppHeader({ variant = "public" }: Props) {
           <Link href="/#peta">Peta laporan</Link>
           <Link href="/akun/laporan">Laporan saya</Link>
         </nav>
-        {session ? (
-          <div className="header-account-actions">
-            <Link href={session.role === "ADMIN" ? "/admin/laporan" : "/akun/laporan"} className="header-account">
-              {session.role === "ADMIN" ? "Dashboard" : "Laporan saya"}
-            </Link>
-            <form action={logoutAction}>
-              <button type="submit" className="header-logout">Keluar</button>
-            </form>
-          </div>
-        ) : (
-          <Link href="/masuk" className="header-login">Masuk</Link>
-        )}
+        <Link href="/masuk" className="header-login">Masuk</Link>
       </div>
     </header>
   );
