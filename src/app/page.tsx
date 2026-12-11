@@ -137,6 +137,16 @@ export default function Home() {
           </div>
         </div>
       </section>
+      <footer className="landing-footer">
+        <div className="landing-section-inner">
+          <p>JALANTARA · Pantau jalan & perbaikan</p>
+          <nav aria-label="Footer">
+            <a href="/privasi">Privasi</a>
+            <a href="/dukungan">Dukungan</a>
+            <a href="/masuk">Masuk</a>
+          </nav>
+        </div>
+      </footer>
     </main>
   );
 }
