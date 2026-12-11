@@ -3,6 +3,18 @@ import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { getFirebaseAdmin } from "@/lib/firebase-admin";
 import { hasSameOrigin } from "@/lib/request-security";
+import { getSession } from "@/lib/auth";
+
+export async function GET() {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ authenticated: false }, { status: 200 });
+  return NextResponse.json({
+    authenticated: true,
+    name: session.name,
+    email: session.email,
+    role: session.role,
+  });
+}
 
 export async function POST(request: NextRequest) {
   if (!hasSameOrigin(request)) {

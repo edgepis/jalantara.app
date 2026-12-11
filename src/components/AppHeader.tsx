@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { logoutAction } from "@/app/actions";
+import UserMenu from "@/components/UserMenu";
 
 type Props = {
   variant?: "public" | "admin";
@@ -51,7 +52,7 @@ export default async function AppHeader({ variant = "public" }: Props) {
           <Link href="/#peta">Peta laporan</Link>
           <Link href="/akun/laporan">Laporan saya</Link>
         </nav>
-        <Link href="/masuk" className="header-login">Masuk</Link>
+        <UserMenu />
       </div>
     </header>
   );
