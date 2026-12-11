@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { createReportAction } from "@/app/actions";
 import ReportMapLoader from "@/components/ReportMapLoader";
 import { createSupabaseBrowserClient } from "@/lib/supabase";
+import { useRouter } from "next/navigation";
 
 type Props = {
   regions: Array<{ id: string; name: string }>;
@@ -16,7 +16,6 @@ type Props = {
     latitude: number;
     longitude: number;
   };
-  action?: (formData: FormData) => Promise<void>;
 };
 
 type SignedUpload = {
@@ -30,7 +29,8 @@ function isNextRedirect(error: unknown) {
     ("digest" in error && typeof error.digest === "string" && error.digest.startsWith("NEXT_REDIRECT"));
 }
 
-export default function ReportSubmissionForm({ regions, report, action = createReportAction }: Props) {
+export default function ReportSubmissionForm({ regions, report }: Props) {
+  const router = useRouter();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [uploadProgress, setUploadProgress] = useState("");
@@ -102,13 +102,30 @@ export default function ReportSubmissionForm({ regions, report, action = createR
 
       setUploadProgress("Menyimpan laporan...");
       formData.delete("photos");
-      formData.set("mediaObjectKeys", JSON.stringify(objectKeys));
-      await uploadWithTimeout(
-        action(formData),
+      const saveResponse = await uploadWithTimeout(
+        fetch("/api/reports", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({
+            reportId: report?.id || "",
+            regionId: formData.get("regionId"),
+            streetReference: formData.get("streetReference"),
+            description: formData.get("description"),
+            severity: formData.get("severity"),
+            latitude: formData.get("latitude"),
+            longitude: formData.get("longitude"),
+            mediaObjectKeys: objectKeys,
+          }),
+        }),
         30000,
         "Penyimpanan laporan",
       );
+      const saved = (await saveResponse.json()) as { id?: string; error?: string };
+      if (!saveResponse.ok || !saved.id) {
+        throw new Error(saved.error || "Laporan tidak dapat disimpan.");
+      }
       setUploadProgress("");
+      router.push(`/akun/laporan/${saved.id}`);
     } catch (caught) {
       if (isNextRedirect(caught)) return;
       setError(caught instanceof Error ? caught.message : "Laporan tidak dapat dikirim.");

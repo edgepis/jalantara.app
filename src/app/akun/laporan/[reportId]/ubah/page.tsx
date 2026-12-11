@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { getReporterReport, listRegions } from "@/lib/firestore-data";
-import { updateReportAction } from "@/app/actions";
 import ReportSubmissionForm from "@/components/ReportSubmissionForm";
 
 export const instant = false;
@@ -30,7 +29,6 @@ export default async function EditReportPage({ params }: { params: Promise<{ rep
         <ReportSubmissionForm
           regions={regions}
           report={report}
-          action={updateReportAction}
         />
       </div>
     </main>
