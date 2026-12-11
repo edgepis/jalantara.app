@@ -1,8 +1,8 @@
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import Link from "next/link";
 import { getReport } from "@/lib/firestore-data";
 import ProgressSubmissionForm from "@/components/ProgressSubmissionForm";
+import BackButton from "@/components/BackButton";
 
 export const instant = false;
 
@@ -18,7 +18,7 @@ export default async function ProgressPage({ params }: { params: Promise<{ repor
   return (
     <main className="min-h-screen bg-slate-100 px-5 py-8">
       <div className="mx-auto max-w-3xl">
-        <Link href={`/admin/laporan/${reportId}`} className="text-sm font-semibold text-blue-700">← Kembali ke tinjauan</Link>
+        <BackButton href={`/admin/laporan/${reportId}`} label="← Kembali ke tinjauan" className="text-sm font-semibold text-blue-700 border-0 bg-transparent p-0 cursor-pointer" />
         <div className="mt-5">
           <ProgressSubmissionForm reportId={reportId} />
         </div>

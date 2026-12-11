@@ -371,6 +371,10 @@ a {
   color: #60739a;
   font-size: 13px;
   font-weight: 800;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
 }
 
 .report-page-inner > h1 {

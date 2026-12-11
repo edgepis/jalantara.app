@@ -8,6 +8,7 @@ import Link from "next/link";
 import { getPrivateMediaUrls, getProgressUpdates, getReporterReport, getStatusHistory } from "@/lib/firestore-data";
 import AppHeader from "@/components/AppHeader";
 import ReportMapLoader from "@/components/ReportMapLoader";
+import BackButton from "@/components/BackButton";
 
 export const instant = false;
 
@@ -30,7 +31,7 @@ export default async function ReportDetailPage({ params }: { params: Promise<{ r
     <main className="report-page">
       <AppHeader />
       <section className="report-page-inner">
-        <Link href="/akun/laporan" className="text-sm font-semibold text-blue-700">← Semua laporan</Link>
+        <BackButton href="/akun/laporan" label="← Semua laporan" className="text-sm font-semibold text-blue-700 border-0 bg-transparent p-0 cursor-pointer" />
         <div className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 md:p-7">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div>

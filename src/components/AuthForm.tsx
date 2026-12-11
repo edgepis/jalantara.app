@@ -9,12 +9,14 @@ import {
   updateProfile,
 } from "firebase/auth";
 import { getFirebaseAuth, isFirebaseClientConfigured } from "@/lib/firebase-client";
+import { useRouter } from "next/navigation";
 
 type Props = {
   mode: "login" | "register";
 };
 
 export default function AuthForm({ mode }: Props) {
+  const router = useRouter();
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -27,7 +29,7 @@ export default function AuthForm({ mode }: Props) {
     });
     const result = (await response.json()) as { role?: "ADMIN" | "REPORTER"; error?: string };
     if (!response.ok || !result.role) throw new Error(result.error || "Sesi Firebase tidak dapat dibuat.");
-    window.location.assign(result.role === "ADMIN" ? "/admin/laporan" : "/akun/laporan");
+    router.replace(result.role === "ADMIN" ? "/admin/laporan" : "/akun/laporan");
   }
 
   async function signInWithGoogle() {

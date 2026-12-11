@@ -1,11 +1,12 @@
 import Link from "next/link";
 import AuthForm from "@/components/AuthForm";
+import BackButton from "@/components/BackButton";
 
 export default function RegisterPage() {
   return (
     <main className="auth-page">
       <div className="auth-card">
-        <Link href="/" className="report-page-back">← Kembali ke peta</Link>
+        <BackButton href="/" label="← Kembali ke peta" className="report-page-back" />
         <h1>Daftar akun warga</h1>
         <p>Buat akun untuk menyimpan dan memantau laporan jalan Anda.</p>
         <AuthForm mode="register" />

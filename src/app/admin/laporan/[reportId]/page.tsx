@@ -5,6 +5,7 @@ import Link from "next/link";
 import { getPrivateMediaUrls, getReport } from "@/lib/firestore-data";
 import AppHeader from "@/components/AppHeader";
 import ReportMapLoader from "@/components/ReportMapLoader";
+import BackButton from "@/components/BackButton";
 
 export const instant = false;
 
@@ -30,7 +31,7 @@ export default async function AdminReportDetailPage({ params }: { params: Promis
         </nav>
       </aside>
       <section className="p-5 md:p-8">
-        <Link href="/admin/laporan" className="text-sm font-semibold text-blue-700">← Antrean laporan</Link>
+        <BackButton href="/admin/laporan" label="← Antrean laporan" className="text-sm font-semibold text-blue-700 border-0 bg-transparent p-0 cursor-pointer" />
         <h1 className="mt-4 text-2xl font-bold">Tinjau {reportId}</h1>
         <div className="mt-6 grid gap-5 lg:grid-cols-[1fr_340px]">
           <div className="rounded-2xl border border-slate-200 bg-white p-5">

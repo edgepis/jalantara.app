@@ -1,9 +1,9 @@
-import Link from "next/link";
 import ReportSubmissionForm from "@/components/ReportSubmissionForm";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { listRegions } from "@/lib/firestore-data";
 import AppHeader from "@/components/AppHeader";
+import BackButton from "@/components/BackButton";
 
 export const instant = false;
 
@@ -17,7 +17,7 @@ export default async function NewReportPage() {
     <main className="report-page">
       <AppHeader />
       <div className="report-page-inner">
-        <Link href="/" className="report-page-back">← Kembali ke peta</Link>
+        <BackButton href="/" label="← Kembali ke peta" className="report-page-back" />
         <h1>Buat laporan jalan rusak</h1>
         <p>Lengkapi foto, lokasi, dan tingkat kerusakan agar laporan mudah ditindaklanjuti.</p>
         <ReportSubmissionForm regions={regions} />

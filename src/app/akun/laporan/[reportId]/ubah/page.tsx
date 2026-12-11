@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { getReporterReport, listRegions } from "@/lib/firestore-data";
 import ReportSubmissionForm from "@/components/ReportSubmissionForm";
+import BackButton from "@/components/BackButton";
 
 export const instant = false;
 
@@ -23,7 +24,7 @@ export default async function EditReportPage({ params }: { params: Promise<{ rep
         <Link href="/akun/laporan" className="font-bold">Jalantara</Link>
       </header>
       <div className="mx-auto max-w-3xl px-5 py-8">
-        <Link href={`/akun/laporan/${reportId}`} className="text-sm font-semibold text-blue-700">← Kembali ke laporan</Link>
+        <BackButton href={`/akun/laporan/${reportId}`} label="← Kembali ke laporan" className="text-sm font-semibold text-blue-700 border-0 bg-transparent p-0 cursor-pointer" />
         <h1 className="mt-5 text-3xl font-bold">{report.status === "REJECTED" ? "Perbaiki laporan" : "Ubah laporan"}</h1>
         <p className="mt-2 text-slate-600">Perubahan dan 1–3 foto bukti baru akan dikirim untuk ditinjau admin.</p>
         <ReportSubmissionForm
