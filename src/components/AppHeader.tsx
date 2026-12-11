@@ -43,7 +43,8 @@ export default function AppHeader({ variant = "public" }: Props) {
         </Link>
         <nav className="main-nav" aria-label="Navigasi utama">
           <Link href="/">Beranda</Link>
-          <Link href="/laporan/baru">Laporkan jalan</Link>
+          <Link href="/#cara-kerja">Cara kerja</Link>
+          <Link href="/#peta">Peta laporan</Link>
           <Link href="/akun/laporan">Laporan saya</Link>
         </nav>
         <Link href="/masuk" className="header-login">Masuk</Link>
