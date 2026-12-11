@@ -74,20 +74,23 @@ export async function POST(request: NextRequest) {
 
     let contentType = "image/unknown";
     let size = 0;
+    let verified = false;
     for (let attempt = 0; attempt < 3; attempt += 1) {
       const { data, error } = await supabase.storage.from(bucket).info(value);
       if (!error && data) {
         const metadata = data.metadata as { mimetype?: unknown; size?: unknown } | undefined;
-        if (typeof metadata?.mimetype === "string" && allowedTypes.has(metadata.mimetype)) {
-          contentType = metadata.mimetype;
-        }
+        if (typeof metadata?.mimetype !== "string" || !allowedTypes.has(metadata.mimetype)) break;
+        contentType = metadata.mimetype;
         const metadataSize = Number(metadata?.size || 0);
-        if (Number.isFinite(metadataSize) && metadataSize > 0) {
-          size = metadataSize;
-        }
+        if (!Number.isFinite(metadataSize) || metadataSize <= 0 || metadataSize > 5 * 1024 * 1024) break;
+        size = metadataSize;
+        verified = true;
         break;
       }
       if (attempt < 2) await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+    if (!verified) {
+      return NextResponse.json({ error: "Foto belum tersimpan dengan benar. Unggah ulang foto laporan." }, { status: 400 });
     }
     media.push({ objectKey: value, contentType, size });
   }

@@ -178,23 +178,20 @@ export async function getPrivateMediaUrls(reportId: string, userId: string, isAd
   const { getSupabaseAdmin, isSupabaseAdminConfigured } = await import("@/lib/supabase-admin");
   if (!isSupabaseAdminConfigured()) return { report: [] as string[], progress: [] as Array<{ before: string | null; after: string | null }> };
   const supabase = getSupabaseAdmin();
-  if (!supabase) throw new Error("Supabase Storage belum tersedia.");
+  if (!supabase) return { report: [] as string[], progress: [] as Array<{ before: string | null; after: string | null }> };
   const bucket = process.env.SUPABASE_STORAGE_BUCKET || "jalantara-media";
   const signedUrl = async (objectKey: string | null) => {
     if (!objectKey) return null;
+    if (!isAdmin && !objectKey.startsWith(`reports/${userId}/`) && !objectKey.startsWith("progress/")) return null;
     const { data, error } = await supabase.storage.from(bucket).createSignedUrl(objectKey, 600);
-    if (error || !data) throw new Error("URL foto privat tidak dapat dibuat.");
+    if (error || !data) return null;
     return data.signedUrl;
   };
   const updates = await getProgressUpdates(reportId);
   return {
-    report: await Promise.all(
-      (report.media || []).map(async (media) => {
-        const url = await signedUrl(media.objectKey);
-        if (!url) throw new Error("URL foto laporan tidak dapat dibuat.");
-        return url;
-      }),
-    ),
+    report: (await Promise.all(
+      (report.media || []).map((media) => signedUrl(media.objectKey)),
+    )).filter((url): url is string => Boolean(url)),
     progress: await Promise.all(
       updates.map(async (update) => ({
         before: await signedUrl(update.beforeObjectKey),

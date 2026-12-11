@@ -153,6 +153,51 @@ a {
   color: #fff;
 }
 
+.header-account-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.header-account,
+.header-logout {
+  min-height: 42px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  padding: 0 12px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.header-account {
+  background: rgba(255,255,255,.12);
+  color: #fff;
+}
+
+.header-logout {
+  background: #fff;
+  color: var(--navy);
+}
+
+.header-logout-form {
+  margin-top: 12px;
+}
+
+.header-logout-form button {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid #dce3ef;
+  border-radius: 8px;
+  background: #fff;
+  color: #9b1c1c;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
 .public-map-shell {
   max-width: 1440px;
   min-height: calc(100vh - 88px);
