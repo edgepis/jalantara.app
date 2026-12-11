@@ -12,8 +12,8 @@ export default function BackButton({ href, label, className }: Props) {
   const router = useRouter();
 
   function goBack() {
-    const previous = document.referrer ? new URL(document.referrer) : null;
-    if (previous?.origin === window.location.origin) {
+    const historyState = window.history.state as { idx?: number } | null;
+    if (typeof historyState?.idx === "number" && historyState.idx > 0) {
       router.back();
       return;
     }
