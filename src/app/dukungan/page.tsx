@@ -2,6 +2,9 @@ import AppHeader from "@/components/AppHeader";
 import Link from "next/link";
 
 export default function SupportPage() {
+  const email = process.env.NEXT_PUBLIC_SUPPORT_EMAIL;
+  const whatsapp = process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP;
+
   return (
     <main className="report-page">
       <AppHeader />
@@ -16,7 +19,14 @@ export default function SupportPage() {
           <article className="support-card">
             <span>Kanal dukungan</span>
             <h2>Hubungi pengelola pilot</h2>
-            <p>Email, WhatsApp, jam layanan, dan kontak PIC belum dipasang. Pengelola wajib mengisi data ini sebelum aplikasi dipublikasikan luas.</p>
+            {email || whatsapp ? (
+              <div className="support-contact-links">
+                {email && <a href={`mailto:${email}`}>Email: {email}</a>}
+                {whatsapp && <a href={`https://wa.me/${whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">WhatsApp: {whatsapp}</a>}
+              </div>
+            ) : (
+              <p>Email, WhatsApp, jam layanan, dan kontak PIC belum dipasang. Pengelola wajib mengisi data ini sebelum aplikasi dipublikasikan luas.</p>
+            )}
             <Link href="/laporan/baru" className="primary-action page-heading-action">Laporkan melalui aplikasi</Link>
           </article>
           <article className="support-card">

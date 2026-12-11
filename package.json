@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "firebase:set-admin": "tsx scripts/set-firebase-admin.ts",
-    "firebase:migrate": "tsx scripts/migrate-sqlite-to-firestore.ts"
+    "firebase:migrate": "tsx scripts/migrate-sqlite-to-firestore.ts",
+    "verify:production": "tsx scripts/check-production.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
