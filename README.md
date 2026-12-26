@@ -11,9 +11,17 @@ Jalantara is a responsive road-damage reporting and follow-up app built with Nex
 
 ```powershell
 npm.cmd install
-npm.cmd run firebase:migrate
+npm.cmd run firebase:seed-regions
 npm.cmd run dev
 ```
+
+Untuk pengujian otomatis aturan bisnis & validasi:
+
+```powershell
+npm.cmd test
+```
+
+Jika ingin mengimpor data dari SQLite lama (`.data/jalantara.sqlite`), gunakan `npm.cmd run firebase:migrate`. Untuk menghapus laporan uji beserta seluruh foto terkait di Supabase Storage, gunakan `npm.cmd run firebase:delete-report -- <reportId>` atau tombol hapus di halaman detail admin.
 
 Open `http://localhost:3000`. To test from phones on the same Wi-Fi, run `npm.cmd run dev -- --hostname 0.0.0.0` and open `http://<laptop-ip>:3000`. This is a local development server, not a public deployment.
 

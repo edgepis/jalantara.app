@@ -2,7 +2,8 @@ import "server-only";
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { getFirebaseAdmin } from "@/lib/firebase-admin";
-import { hasSameOrigin } from "@/lib/request-security";
+import { getClientIp, hasSameOrigin } from "@/lib/request-security";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { getSession } from "@/lib/auth";
 
 export async function GET() {
@@ -21,11 +22,24 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Permintaan lintas origin ditolak." }, { status: 403 });
   }
 
+  const rate = checkRateLimit(`auth-session:${getClientIp(request)}`, {
+    limit: 20,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "Terlalu banyak percobaan login. Tunggu beberapa menit lalu coba lagi." },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } },
+    );
+  }
+
   const admin = getFirebaseAdmin();
   if (!admin) return NextResponse.json({ error: "Firebase Admin belum dikonfigurasi." }, { status: 503 });
 
   const body = await request.json().catch(() => null);
   const idToken = typeof body?.idToken === "string" ? body.idToken : "";
+  const requestedName =
+    typeof body?.displayName === "string" ? body.displayName.trim().slice(0, 100) : "";
   if (!idToken) return NextResponse.json({ error: "Token tidak ada." }, { status: 400 });
 
   let decoded;
@@ -36,12 +50,13 @@ export async function POST(request: NextRequest) {
   }
 
   const role = decoded.admin === true ? "ADMIN" : "REPORTER";
+  const resolvedName = decoded.name || requestedName || decoded.email || "Pengguna";
   try {
     const [sessionCookie] = await Promise.all([
       admin.auth.createSessionCookie(idToken, { expiresIn: 1000 * 60 * 60 * 24 * 5 }),
       admin.firestore.collection("profiles").doc(decoded.uid).set(
         {
-          name: decoded.name || decoded.email || "Pengguna",
+          name: resolvedName,
           email: decoded.email || "",
           role,
           updatedAt: new Date().toISOString(),

@@ -1,6 +1,7 @@
 import { connection } from "next/server";
+import Link from "next/link";
 import { Suspense } from "react";
-import { listPublicReports } from "@/lib/firestore-data";
+import { listPublicReports, listRegions } from "@/lib/firestore-data";
 import PublicMapLoader from "@/components/PublicMapLoader";
 import AppHeader from "@/components/AppHeader";
 
@@ -25,7 +26,7 @@ export default function Home() {
               hingga pekerjaan selesai dalam satu alur yang terbuka.
             </p>
             <div className="landing-actions">
-              <a href="/laporan/baru" className="landing-primary">Laporkan kerusakan</a>
+              <Link href="/laporan/baru" className="landing-primary">Laporkan kerusakan</Link>
               <a href="#peta" className="landing-secondary">Lihat peta publik</a>
             </div>
           </div>
@@ -132,8 +133,8 @@ export default function Home() {
           <p className="landing-kicker">Bersama menjaga jalan</p>
           <h2>Setiap kerusakan layak dilihat dan ditindaklanjuti.</h2>
           <div className="landing-actions">
-            <a href="/laporan/baru" className="landing-primary">Laporkan sekarang</a>
-            <a href="/masuk" className="landing-secondary">Masuk sebagai petugas</a>
+            <Link href="/laporan/baru" className="landing-primary">Laporkan sekarang</Link>
+            <Link href="/masuk" className="landing-secondary">Masuk sebagai petugas</Link>
           </div>
         </div>
       </section>
@@ -141,9 +142,9 @@ export default function Home() {
         <div className="landing-section-inner">
           <p>JALANTARA · Pantau jalan & perbaikan</p>
           <nav aria-label="Footer">
-            <a href="/privasi">Privasi</a>
-            <a href="/dukungan">Dukungan</a>
-            <a href="/masuk">Masuk</a>
+            <Link href="/privasi">Privasi</Link>
+            <Link href="/dukungan">Dukungan</Link>
+            <Link href="/masuk">Masuk</Link>
           </nav>
         </div>
       </footer>
@@ -153,6 +154,28 @@ export default function Home() {
 
 async function PublicMapSection() {
   await connection();
-  const publicReports = await listPublicReports();
-  return <PublicMapLoader reports={publicReports} />;
+  let loaded: {
+    reports: Awaited<ReturnType<typeof listPublicReports>>;
+    regionNames: string[];
+  } | null = null;
+
+  try {
+    const [publicReports, regions] = await Promise.all([listPublicReports(), listRegions()]);
+    loaded = {
+      reports: publicReports,
+      regionNames: regions.map((region) => region.name),
+    };
+  } catch {
+    loaded = null;
+  }
+
+  if (!loaded) {
+    return (
+      <div className="landing-map-loading" role="status">
+        Data peta publik sedang tidak tersedia sementara. Silakan muat ulang beberapa saat lagi.
+      </div>
+    );
+  }
+
+  return <PublicMapLoader reports={loaded.reports} regionNames={loaded.regionNames} />;
 }

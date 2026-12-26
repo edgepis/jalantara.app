@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { signOut } from "firebase/auth";
+import { getFirebaseAuth } from "@/lib/firebase-client";
 
 type SessionInfo = {
   authenticated: boolean;
@@ -48,7 +50,13 @@ export default function UserMenu() {
   }, []);
 
   async function logout() {
-    await fetch("/api/auth/session/logout", { method: "POST" });
+    setOpen(false);
+    const auth = getFirebaseAuth();
+    await Promise.allSettled([
+      auth ? signOut(auth) : Promise.resolve(),
+      fetch("/api/auth/session/logout", { method: "POST" }),
+    ]);
+    setSession({ authenticated: false });
     router.replace("/");
     router.refresh();
   }

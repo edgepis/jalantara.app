@@ -6,6 +6,8 @@ type Props = {
   className?: string;
 };
 
+const NON_BACK_TARGETS = new Set(["/masuk", "/daftar"]);
+
 export default function BackButton({ href, label, className }: Props) {
   function goBack() {
     let target = href;
@@ -13,10 +15,16 @@ export default function BackButton({ href, label, className }: Props) {
       try {
         const referrer = new URL(document.referrer);
         const referrerPath = `${referrer.pathname}${referrer.search}${referrer.hash}`;
+        const isFormSubpage =
+          referrer.pathname.endsWith("/ubah") || referrer.pathname.endsWith("/progres");
+        const isCurrentPage =
+          referrer.pathname === window.location.pathname &&
+          referrer.search === window.location.search;
         if (
           referrer.origin === window.location.origin &&
-          referrerPath !== "/masuk" &&
-          referrerPath !== "/daftar"
+          !NON_BACK_TARGETS.has(referrer.pathname) &&
+          !isFormSubpage &&
+          !isCurrentPage
         ) {
           target = referrerPath;
         }

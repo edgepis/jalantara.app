@@ -12,6 +12,12 @@ const PublicMapExplorer = dynamic(() => import("@/components/PublicMapExplorer")
   ),
 });
 
-export default function PublicMapLoader({ reports }: { reports: PublicReportPoint[] }) {
-  return <PublicMapExplorer reports={reports} />;
+export default function PublicMapLoader({
+  reports,
+  regionNames = [],
+}: {
+  reports: PublicReportPoint[];
+  regionNames?: string[];
+}) {
+  return <PublicMapExplorer reports={reports} regionNames={regionNames} />;
 }

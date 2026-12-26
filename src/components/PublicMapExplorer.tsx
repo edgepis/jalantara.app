@@ -5,20 +5,19 @@ import Link from "next/link";
 import L from "leaflet";
 import { useMemo, useState } from "react";
 import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
+import { REPORT_STATUS_LABELS, SEVERITY_LABELS, type ReportStatus, type Severity } from "@/lib/report-rules";
 
 export type PublicReportPoint = {
   id: string;
-  status: string;
+  status: ReportStatus;
   latitude: number;
   longitude: number;
   region: string;
-};
-
-const statusLabels: Record<string, string> = {
-  ACCEPTED: "Diterima",
-  SCHEDULED: "Dijadwalkan",
-  IN_PROGRESS: "Dalam Perbaikan",
-  COMPLETED: "Selesai",
+  streetReference: string;
+  severity: Severity | null;
+  scheduleAt: string | null;
+  updatedAt: string;
+  hasAfterPhoto: boolean;
 };
 
 function reportIcon(status: string) {
@@ -36,21 +35,32 @@ function reportIcon(status: string) {
   });
 }
 
-export default function PublicMapExplorer({ reports }: { reports: PublicReportPoint[] }) {
+export default function PublicMapExplorer({
+  reports,
+  regionNames = [],
+}: {
+  reports: PublicReportPoint[];
+  regionNames?: string[];
+}) {
   const [region, setRegion] = useState("Semua wilayah");
   const [status, setStatus] = useState("Semua status");
 
-  const regions = useMemo(
-    () => ["Semua wilayah", ...Array.from(new Set(reports.map((report) => report.region).filter(Boolean)))],
-    [reports],
-  );
+  const regions = useMemo(() => {
+    const merged = Array.from(
+      new Set([
+        ...regionNames.filter(Boolean),
+        ...reports.map((report) => report.region).filter(Boolean),
+      ]),
+    ).sort((a, b) => a.localeCompare(b, "id"));
+    return ["Semua wilayah", ...merged];
+  }, [regionNames, reports]);
 
   const filteredReports = useMemo(
     () =>
       reports.filter(
         (report) =>
           (region === "Semua wilayah" || report.region === region) &&
-          (status === "Semua status" || statusLabels[report.status] === status),
+          (status === "Semua status" || REPORT_STATUS_LABELS[report.status] === status),
       ),
     [region, status, reports],
   );
@@ -131,20 +141,36 @@ export default function PublicMapExplorer({ reports }: { reports: PublicReportPo
               icon={reportIcon(report.status)}
             >
               <Popup>
-                <div className="min-w-44">
-                  <p className="font-bold">{statusLabels[report.status]}</p>
-                  <p className="mt-1 text-xs text-slate-600">{report.region}</p>
-                  <a
-                    href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${report.latitude},${report.longitude}&heading=0&pitch=0&fov=90`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mt-2 inline-block text-xs font-semibold text-blue-700"
-                  >
-                    Buka Street View
-                  </a>
-                  <Link href="/masuk" className="mt-2 inline-block text-xs font-semibold text-blue-700">
-                    Masuk untuk detail
-                  </Link>
+                <div className="min-w-48 space-y-1">
+                  <p className="font-bold">{REPORT_STATUS_LABELS[report.status]}</p>
+                  {report.streetReference && (
+                    <p className="text-xs font-semibold text-slate-800">{report.streetReference}</p>
+                  )}
+                  <p className="text-xs text-slate-600">
+                    {report.region}
+                    {report.severity ? ` · Tingkat ${SEVERITY_LABELS[report.severity]}` : ""}
+                  </p>
+                  {report.scheduleAt && (
+                    <p className="text-xs text-slate-600">
+                      Jadwal: {new Date(report.scheduleAt).toLocaleString("id-ID")}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap gap-3 pt-1">
+                    <Link
+                      href={`/laporan/${report.id}`}
+                      className="text-xs font-semibold text-blue-700 underline"
+                    >
+                      Lihat ringkasan publik
+                    </Link>
+                    <a
+                      href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${report.latitude},${report.longitude}&heading=0&pitch=0&fov=90`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs font-semibold text-slate-700 underline"
+                    >
+                      Buka Street View
+                    </a>
+                  </div>
                 </div>
               </Popup>
             </Marker>

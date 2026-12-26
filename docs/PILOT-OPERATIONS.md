@@ -19,11 +19,21 @@
 | Diterima | Terima laporan | Tidak ada foto wajib |
 | Dijadwalkan | Tentukan jadwal perbaikan | Jadwal wajib |
 | Dalam Perbaikan | Perbarui kegiatan | Foto sebelum wajib |
-| Selesai | Tutup perbaikan | Foto sebelum dan sesudah wajib |
+| Selesai | Tutup perbaikan | Foto sesudah wajib (foto sebelum otomatis mewarisi progres sebelumnya jika sudah ada) |
 
 ## Penghapusan data
 
-Setiap permintaan penghapusan perlu dicatat dengan nama akun, email, ID laporan, alasan, tanggal, dan persetujuan pengelola. Jangan hapus data yang masih dibutuhkan untuk penyelesaian laporan aktif.
+Setiap permintaan penghapusan perlu dicatat dengan nama akun, email, ID laporan, alasan, tanggal, dan persetujuan pengelola. Jangan hapus data yang masih dibutuhkan untuk penyelesaian laporan aktif. Penghapusan dapat dilakukan dari halaman detail laporan admin atau melalui terminal:
+
+```powershell
+npm.cmd run firebase:delete-report -- <reportId>
+```
+
+Untuk menyiapkan wilayah pilot (`Banjarbaru` dan `Kalimantan Selatan`) pada project Firestore baru tanpa SQLite:
+
+```powershell
+npm.cmd run firebase:seed-regions -- --deactivate-others
+```
 
 ## Backup
 

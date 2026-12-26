@@ -31,7 +31,6 @@ export async function getSession(): Promise<SessionUser | null> {
         role: decoded.admin === true ? "ADMIN" : "REPORTER",
       };
     } catch {
-      store.delete("jalantara_firebase_session");
       return null;
     }
   }

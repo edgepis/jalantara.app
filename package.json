@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "test": "tsx --test tests/*.test.ts",
     "firebase:set-admin": "tsx scripts/set-firebase-admin.ts",
+    "firebase:seed-regions": "tsx scripts/seed-regions.ts",
+    "firebase:delete-report": "tsx scripts/delete-report.ts",
     "firebase:migrate": "tsx scripts/migrate-sqlite-to-firestore.ts",
     "verify:production": "tsx scripts/check-production.ts"
   },

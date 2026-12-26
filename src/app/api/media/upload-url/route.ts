@@ -4,9 +4,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { getSupabaseAdmin, isSupabaseAdminConfigured } from "@/lib/supabase-admin";
 import { getReport } from "@/lib/firestore-data";
+import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_SIZE_BYTES } from "@/lib/report-rules";
 import { hasSameOrigin } from "@/lib/request-security";
-
-const allowedTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function POST(request: NextRequest) {
   if (!hasSameOrigin(request)) {
@@ -14,18 +14,30 @@ export async function POST(request: NextRequest) {
   }
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Login diperlukan." }, { status: 401 });
+
+  const rate = checkRateLimit(`upload-url:${session.id}`, {
+    limit: 30,
+    windowMs: 10 * 60 * 1000,
+  });
+  if (!rate.allowed) {
+    return NextResponse.json(
+      { error: "Terlalu banyak permintaan unggah foto. Tunggu beberapa menit lalu coba lagi." },
+      { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } },
+    );
+  }
+
   if (!isSupabaseAdminConfigured()) {
     return NextResponse.json({ error: "Supabase Storage belum dikonfigurasi." }, { status: 503 });
   }
 
   const body = await request.json().catch(() => null);
   const contentType = typeof body?.contentType === "string" ? body.contentType : "";
-  if (!allowedTypes.has(contentType)) {
+  if (!ALLOWED_IMAGE_TYPES.has(contentType)) {
     return NextResponse.json({ error: "Format foto harus JPG, PNG, atau WebP." }, { status: 400 });
   }
 
   const size = Number(body?.size || 0);
-  if (!Number.isFinite(size) || size <= 0 || size > 5 * 1024 * 1024) {
+  if (!Number.isFinite(size) || size <= 0 || size > MAX_IMAGE_SIZE_BYTES) {
     return NextResponse.json({ error: "Ukuran foto maksimal 5 MB." }, { status: 400 });
   }
 

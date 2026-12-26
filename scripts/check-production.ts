@@ -75,10 +75,16 @@ async function main() {
     if (!process.env[key]) failures.push(`Variabel publik belum ada: ${key}`);
   }
 
+  const warnings: string[] = [];
+  if (!process.env.NEXT_PUBLIC_SUPPORT_EMAIL && !process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP) {
+    warnings.push("Kontak dukungan (NEXT_PUBLIC_SUPPORT_EMAIL / NEXT_PUBLIC_SUPPORT_WHATSAPP) belum diisi.");
+  }
+
   console.log(JSON.stringify({
     activeRegions,
     firebaseAdminConfigured: true,
     supabaseBucket: bucketName,
+    warnings,
     failures,
   }, null, 2));
 

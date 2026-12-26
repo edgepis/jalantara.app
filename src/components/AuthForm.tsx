@@ -4,11 +4,13 @@ import { useState } from "react";
 import {
   createUserWithEmailAndPassword,
   GoogleAuthProvider,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   updateProfile,
 } from "firebase/auth";
 import { getFirebaseAuth, isFirebaseClientConfigured } from "@/lib/firebase-client";
+import { formatFirebaseAuthError } from "@/lib/auth-errors";
 import { useRouter } from "next/navigation";
 
 type Props = {
@@ -18,23 +20,29 @@ type Props = {
 export default function AuthForm({ mode }: Props) {
   const router = useRouter();
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [pending, setPending] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [emailInput, setEmailInput] = useState("");
 
-  async function establishSession(idToken: string) {
+  async function establishSession(idToken: string, displayName?: string) {
     const response = await fetch("/api/auth/session", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ idToken }),
+      body: JSON.stringify({ idToken, displayName }),
     });
     const result = (await response.json()) as { role?: "ADMIN" | "REPORTER"; error?: string };
-    if (!response.ok || !result.role) throw new Error(result.error || "Sesi Firebase tidak dapat dibuat.");
+    if (!response.ok || !result.role) {
+      throw new Error(result.error || "Sesi Firebase tidak dapat dibuat.");
+    }
     router.replace(result.role === "ADMIN" ? "/admin/laporan" : "/akun/laporan");
+    router.refresh();
   }
 
   async function signInWithGoogle() {
     setPending(true);
     setError("");
+    setNotice("");
 
     try {
       const auth = getFirebaseAuth();
@@ -46,20 +54,31 @@ export default function AuthForm({ mode }: Props) {
       const idToken = await credential.user.getIdToken();
       await establishSession(idToken);
     } catch (caught) {
-      if (caught instanceof Error) {
-        const code = "code" in caught ? String(caught.code) : "";
-        if (code === "auth/popup-blocked") {
-          setError("Popup Google diblokir browser. Izinkan popup lalu coba lagi.");
-        } else if (code === "auth/popup-closed-by-user") {
-          setError("Login Google dibatalkan.");
-        } else if (code === "auth/account-exists-with-different-credential") {
-          setError("Email ini sudah terdaftar dengan metode login lain.");
-        } else {
-          setError(caught.message || "Login Google gagal.");
-        }
-      } else {
-        setError("Login Google gagal.");
-      }
+      setError(formatFirebaseAuthError(caught, "Login Google gagal."));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function handlePasswordReset() {
+    setError("");
+    setNotice("");
+    const email = emailInput.trim();
+    if (!email) {
+      setError("Masukkan alamat email terlebih dahulu untuk mengatur ulang kata sandi.");
+      return;
+    }
+
+    setPending(true);
+    try {
+      const auth = getFirebaseAuth();
+      if (!auth) throw new Error("Konfigurasi Firebase publik belum tersedia.");
+      await sendPasswordResetEmail(auth, email);
+      setNotice(
+        "Jika email terdaftar, tautan pengaturan ulang kata sandi telah dikirim ke kotak masuk Anda.",
+      );
+    } catch (caught) {
+      setError(formatFirebaseAuthError(caught, "Gagal mengirim tautan reset kata sandi."));
     } finally {
       setPending(false);
     }
@@ -69,6 +88,7 @@ export default function AuthForm({ mode }: Props) {
     event.preventDefault();
     setPending(true);
     setError("");
+    setNotice("");
 
     const form = new FormData(event.currentTarget);
     const email = String(form.get("email") || "").trim();
@@ -84,11 +104,14 @@ export default function AuthForm({ mode }: Props) {
           ? await createUserWithEmailAndPassword(auth, email, password)
           : await signInWithEmailAndPassword(auth, email, password);
 
-      if (mode === "register" && name) await updateProfile(credential.user, { displayName: name });
+      if (mode === "register" && name) {
+        await updateProfile(credential.user, { displayName: name });
+      }
 
-      await establishSession(await credential.user.getIdToken());
+      const freshIdToken = await credential.user.getIdToken(mode === "register");
+      await establishSession(freshIdToken, mode === "register" ? name : undefined);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Autentikasi gagal.");
+      setError(formatFirebaseAuthError(caught, "Autentikasi gagal."));
     } finally {
       setPending(false);
     }
@@ -114,29 +137,71 @@ export default function AuthForm({ mode }: Props) {
       <div className="auth-divider"><span>atau gunakan email</span></div>
 
       <form onSubmit={submit}>
-      {mode === "register" && (
+        {mode === "register" && (
+          <label className="auth-form-field">
+            <span>Nama lengkap</span>
+            <input name="name" required minLength={2} maxLength={100} className="form-input" />
+          </label>
+        )}
         <label className="auth-form-field">
-          <span>Nama lengkap</span>
-          <input name="name" required minLength={2} className="form-input" />
+          <span>Email</span>
+          <input
+            name="email"
+            type="email"
+            required
+            value={emailInput}
+            onChange={(event) => setEmailInput(event.target.value)}
+            className="form-input"
+            placeholder="nama@email.com"
+          />
         </label>
-      )}
-      <label className="auth-form-field">
-        <span>Email</span>
-        <input name="email" type="email" required className="form-input" placeholder="nama@email.com" />
-      </label>
-      <label className="auth-form-field auth-password-field">
-        <span>Kata sandi</span>
-        <div>
-          <input name="password" type={showPassword ? "text" : "password"} required minLength={8} className="form-input" placeholder="Minimal 8 karakter" />
-          <button type="button" onClick={() => setShowPassword((shown) => !shown)}>
-            {showPassword ? "Sembunyikan" : "Tampilkan"}
-          </button>
-        </div>
-      </label>
-      {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-      <button disabled={pending || !isFirebaseClientConfigured()} type="submit" className="primary-action mt-6 w-full">
-        {pending ? "Memproses..." : mode === "register" ? "Buat akun" : "Masuk"}
-      </button>
+        <label className="auth-form-field auth-password-field">
+          <span>Kata sandi</span>
+          <div>
+            <input
+              name="password"
+              type={showPassword ? "text" : "password"}
+              required
+              minLength={8}
+              className="form-input"
+              placeholder="Minimal 8 karakter"
+            />
+            <button type="button" onClick={() => setShowPassword((shown) => !shown)}>
+              {showPassword ? "Sembunyikan" : "Tampilkan"}
+            </button>
+          </div>
+        </label>
+
+        {mode === "login" && (
+          <div className="mt-2 text-right">
+            <button
+              type="button"
+              disabled={pending || !isFirebaseClientConfigured()}
+              onClick={() => void handlePasswordReset()}
+              className="border-0 bg-transparent p-0 text-xs font-semibold text-blue-700 hover:underline disabled:opacity-50"
+            >
+              Lupa kata sandi?
+            </button>
+          </div>
+        )}
+
+        {error && (
+          <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+            {error}
+          </p>
+        )}
+        {notice && (
+          <p role="status" className="mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+            {notice}
+          </p>
+        )}
+        <button
+          disabled={pending || !isFirebaseClientConfigured()}
+          type="submit"
+          className="primary-action mt-6 w-full"
+        >
+          {pending ? "Memproses..." : mode === "register" ? "Buat akun" : "Masuk"}
+        </button>
       </form>
     </div>
   );
