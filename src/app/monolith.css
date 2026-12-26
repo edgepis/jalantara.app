@@ -1,0 +1,806 @@
+/* ---------- Jalantara Topographic Monolith Landing Page ---------- */
+
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.mono-main {
+  flex: 1;
+  background: var(--chalk);
+  color: var(--graphite);
+  overflow-x: clip;
+}
+
+.mono-container {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding-inline: clamp(20px, 3vw, 48px);
+}
+
+/* Header */
+
+.mono-header {
+  position: sticky;
+  top: 0;
+  z-index: 80;
+  background: rgba(17, 21, 28, 0.88);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.mono-header-inner {
+  max-width: 1360px;
+  min-height: 68px;
+  margin: 0 auto;
+  padding: 10px clamp(20px, 3vw, 48px);
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 24px;
+}
+
+.mono-brand {
+  justify-self: start;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: #ffffff;
+}
+
+.mono-brand-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--amber);
+  flex: 0 0 10px;
+}
+
+.mono-brand strong {
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+}
+
+.mono-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mono-nav-link {
+  min-height: 44px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-sm);
+  color: #cbd5e1;
+  font-size: 14px;
+  font-weight: 500;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.mono-nav-link:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.mono-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mono-header-cta {
+  min-height: 44px;
+  min-width: 84px;
+  padding: 0 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  background: var(--amber);
+  color: var(--graphite);
+  font-size: 14px;
+  font-weight: 700;
+  transition: background-color 140ms ease, transform 100ms ease;
+}
+
+.mono-header-cta:hover {
+  background: var(--amber-hover);
+}
+
+.mono-header-cta:active {
+  transform: translateY(1px);
+}
+
+.mono-mobile-trigger {
+  display: none;
+  min-height: 44px;
+  padding: 0 12px;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: var(--radius-sm);
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.mono-mobile-drawer {
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--graphite);
+  padding: 12px clamp(20px, 3vw, 48px) 18px;
+  display: grid;
+  gap: 4px;
+}
+
+.mono-mobile-drawer > a {
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  color: #f1f5f9;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.mono-mobile-drawer > a:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.mono-mobile-sub {
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.mono-mobile-sub a,
+.mono-mobile-sub button {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* 01. Full-bleed 3D Topographic Monolith Hero */
+
+.mono-hero {
+  position: relative;
+  min-height: clamp(560px, calc(100svh - 68px), 820px);
+  background: var(--graphite);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.mono-hero-canvas-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.mono-terrain-canvas {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.mono-terrain-canvas:active {
+  cursor: grabbing;
+}
+
+.mono-terrain-fallback {
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 68% 42%, #1d2636 0%, #11151c 72%);
+}
+
+.mono-hero-overlay {
+  position: relative;
+  z-index: 2;
+  max-width: 1360px;
+  width: 100%;
+  margin: 0 auto;
+  padding: clamp(32px, 5vw, 56px) clamp(20px, 3vw, 48px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(17, 21, 28, 0.88) 0%,
+    rgba(17, 21, 28, 0.42) 48%,
+    rgba(17, 21, 28, 0) 100%
+  );
+}
+
+.mono-hero-copy,
+.mono-hero-controls {
+  pointer-events: auto;
+}
+
+.mono-hero-coord {
+  margin: 0 0 12px;
+  color: var(--amber);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+}
+
+.mono-hero-copy h1 {
+  margin: 0;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(42px, 5.4vw, 76px);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  color: #ffffff;
+}
+
+.mono-hero-sub {
+  margin: 16px 0 0;
+  max-width: 40ch;
+  color: #cbd5e1;
+  font-size: clamp(15px, 1.3vw, 18px);
+  line-height: 1.5;
+}
+
+.mono-hero-actions {
+  margin-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.mono-btn-amber,
+.mono-btn-ghost {
+  min-height: 46px;
+  padding: 0 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-weight: 700;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 100ms ease;
+}
+
+.mono-btn-amber {
+  background: var(--amber);
+  color: var(--graphite);
+  border: 1px solid transparent;
+}
+
+.mono-btn-amber:hover {
+  background: var(--amber-hover);
+}
+
+.mono-btn-ghost {
+  background: rgba(17, 21, 28, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  color: #ffffff;
+  backdrop-filter: blur(8px);
+}
+
+.mono-btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: #ffffff;
+}
+
+.mono-btn-amber:active,
+.mono-btn-ghost:active {
+  transform: translateY(1px);
+}
+
+/* Interactive 3D Filter Pill Bar */
+
+.mono-hero-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.mono-filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  background: rgba(17, 21, 28, 0.78);
+  backdrop-filter: blur(12px);
+}
+
+.mono-filter-pill {
+  min-height: 44px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.mono-filter-pill:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.mono-filter-pill[aria-pressed="true"] {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.mono-filter-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: 0 0 8px;
+}
+
+.mono-motion-btn {
+  min-height: 52px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 10px;
+  background: rgba(17, 21, 28, 0.78);
+  backdrop-filter: blur(12px);
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+}
+
+.mono-motion-btn:hover {
+  border-color: rgba(255, 255, 255, 0.54);
+  color: #ffffff;
+}
+
+.mono-motion-btn[aria-pressed="true"] {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: var(--graphite);
+}
+
+/* 02. Interactive Before / After Proof Slider */
+
+.mono-proof-section {
+  background: var(--chalk);
+  color: var(--graphite);
+  padding: clamp(56px, 7.5vw, 108px) 0;
+  border-bottom: 1px solid #e2e1da;
+}
+
+.mono-proof-grid {
+  display: grid;
+  grid-template-columns: minmax(260px, 0.56fr) minmax(0, 1fr);
+  gap: clamp(28px, 4.5vw, 64px);
+  align-items: center;
+}
+
+.mono-kicker {
+  margin: 0 0 8px;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.mono-proof-copy h2,
+.mono-map-head h2 {
+  margin: 0;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(30px, 3.6vw, 48px);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  color: var(--graphite);
+}
+
+.mono-proof-lead {
+  margin: 14px 0 0;
+  max-width: 34ch;
+  color: #334155;
+  font-size: 16px;
+  line-height: 1.55;
+}
+
+.mono-steps-mini {
+  list-style: none;
+  margin: 28px 0 0;
+  padding: 20px 0 0;
+  border-top: 1px solid #d9d8cf;
+  display: grid;
+  gap: 10px;
+}
+
+.mono-steps-mini li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--graphite);
+}
+
+.mono-steps-mini span {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 24px;
+  border-radius: 4px;
+  background: var(--graphite);
+  color: var(--amber);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ba-shell {
+  min-width: 0;
+}
+
+.ba-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #1a1f28;
+  border: 1px solid rgba(17, 21, 28, 0.14);
+  box-shadow: 0 18px 44px rgba(17, 21, 28, 0.12);
+  cursor: ew-resize;
+  user-select: none;
+  touch-action: pan-y;
+}
+
+.ba-frame:has(.ba-range:focus-visible) {
+  outline: 3px solid var(--graphite);
+  outline-offset: 4px;
+}
+
+.ba-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.ba-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--amber);
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 3;
+  box-shadow: 0 0 18px rgba(17, 21, 28, 0.45);
+}
+
+.ba-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  background: var(--amber);
+  color: var(--graphite);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 8px 20px rgba(17, 21, 28, 0.35);
+}
+
+.ba-tag {
+  position: absolute;
+  top: 14px;
+  z-index: 2;
+  padding: 5px 10px;
+  border-radius: 5px;
+  background: rgba(17, 21, 28, 0.84);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  pointer-events: none;
+}
+
+.ba-tag-left {
+  left: 14px;
+}
+
+.ba-tag-right {
+  right: 14px;
+}
+
+.ba-range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  z-index: 4;
+}
+
+.ba-caption-row {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+/* 03. Live Public OpenStreetMap Section */
+
+.mono-map-section {
+  background: var(--chalk);
+  padding: clamp(52px, 6.5vw, 88px) 0 0;
+}
+
+.mono-map-head {
+  padding-bottom: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.mono-metrics-row {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(90px, 1fr));
+  gap: 20px;
+}
+
+.mono-metrics-row dt {
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.mono-metrics-row dd {
+  margin: 4px 0 0;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--graphite);
+}
+
+.mono-metrics-regions,
+.mono-metrics-offline {
+  margin: 8px 0 0;
+  color: #475569;
+  font-size: 13px;
+}
+
+.mono-map-frame {
+  border-top: 1px solid #d9d8cf;
+  background: #ffffff;
+}
+
+/* 04. Compact Architectural Closing & Footer */
+
+.mono-closing {
+  background: var(--graphite);
+  color: #ffffff;
+  padding: clamp(48px, 6vw, 76px) 0;
+  border-top: 3px solid var(--amber);
+}
+
+.mono-closing-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.mono-closing h2 {
+  margin: 0;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
+  font-size: clamp(26px, 3vw, 38px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  color: #ffffff;
+}
+
+.mono-closing p {
+  margin: 8px 0 0;
+  color: #cbd5e1;
+  font-size: 15px;
+}
+
+.mono-closing-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.mono-footer {
+  background: #0c0f15;
+  color: #94a3b8;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.mono-footer-inner {
+  padding-block: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.mono-footer p {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: #cbd5e1;
+}
+
+.mono-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mono-footer a {
+  min-height: 44px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-sm);
+  color: #e2e8f0;
+  font-size: 13px;
+  font-weight: 600;
+  transition: color 140ms ease, background-color 140ms ease;
+}
+
+.mono-footer a:hover {
+  color: var(--amber);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Tablet & Mobile Breakpoints */
+
+@media (max-width: 1024px) {
+  .mono-proof-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .mono-hero-overlay {
+    background: linear-gradient(
+      180deg,
+      rgba(17, 21, 28, 0.14) 0%,
+      rgba(17, 21, 28, 0.72) 56%,
+      rgba(17, 21, 28, 0.94) 100%
+    );
+  }
+}
+
+@media (max-width: 768px) {
+  .mono-header-inner {
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+  }
+
+  .mono-nav {
+    display: none;
+  }
+
+  .mono-mobile-trigger {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 640px) {
+  .mono-header-inner {
+    padding: 8px 14px;
+  }
+
+  .mono-brand strong {
+    font-size: 16px;
+  }
+
+  .mono-header-cta {
+    min-width: 68px;
+    padding: 0 14px;
+    font-size: 13px;
+  }
+
+  .mono-hero {
+    min-height: calc(100svh - 68px);
+  }
+
+  .mono-hero-overlay {
+    padding: 28px 16px 24px;
+    gap: 20px;
+  }
+
+  .mono-hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .mono-filter-bar {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mono-filter-pill {
+    justify-content: center;
+    padding: 0 10px;
+  }
+
+  .mono-motion-btn {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .ba-frame {
+    aspect-ratio: 4 / 3;
+  }
+
+  .mono-metrics-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .mono-metrics-row dd {
+    font-size: 22px;
+  }
+
+  .mono-closing-actions {
+    width: 100%;
+    flex-direction: column;
+  }
+}

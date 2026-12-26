@@ -1,6 +1,9 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
+@import "./monolith.css";
 
 :root {
+  --graphite: #11151c;
+  --chalk: #f6f6f3;
   --ground: #f5f4ef;
   --surface: #ffffff;
   --surface-subtle: #eceae2;
@@ -73,6 +76,7 @@
   h1,
   h2,
   h3 {
+    font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
     text-wrap: balance;
   }
 
@@ -114,12 +118,22 @@
   .site-header :focus-visible,
   .mobile-nav-drawer :focus-visible,
   .landing-hero :focus-visible,
-  .landing-workflow :focus-visible,
+  .role-card-officer :focus-visible,
   .landing-final :focus-visible,
   .site-footer :focus-visible,
   .admin-sidebar-brand :focus-visible,
-  .admin-mobile-top :focus-visible {
+  .admin-mobile-top :focus-visible,
+  .mono-header :focus-visible,
+  .mono-hero :focus-visible,
+  .mono-closing :focus-visible,
+  .mono-footer :focus-visible {
     outline: 3px solid var(--focus-dark);
+    outline-offset: 2px;
+  }
+
+  .mono-proof-section :focus-visible,
+  .mono-map-section :focus-visible {
+    outline: 3px solid var(--graphite);
     outline-offset: 2px;
   }
 
@@ -209,8 +223,9 @@
 }
 
 .brand-copy strong {
-  font-size: 18px;
-  font-weight: 800;
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-size: 17px;
+  font-weight: 700;
   letter-spacing: 0.03em;
   color: #ffffff;
 }
@@ -834,7 +849,7 @@
   border-color: var(--ink);
 }
 
-/* ---------- Landing Page (Civic Cartography) ---------- */
+/* ---------- Landing Page (Civic Cartography 3D) ---------- */
 
 .landing-main {
   flex: 1;
@@ -849,35 +864,36 @@
 .landing-hero-inner {
   max-width: 1380px;
   margin: 0 auto;
-  padding: clamp(44px, 6vw, 78px) 28px;
+  padding: clamp(36px, 5vw, 68px) 28px clamp(44px, 5.5vw, 72px);
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr);
-  align-items: start;
-  gap: 48px;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.12fr);
+  align-items: center;
+  gap: 40px;
 }
 
 .hero-region-tag {
-  margin: 0 0 14px;
+  margin: 0 0 12px;
   color: var(--amber);
   font-size: 14px;
   font-weight: 700;
+  letter-spacing: 0.02em;
 }
 
 .landing-hero-copy h1 {
   margin: 0;
-  max-width: 15ch;
-  font-size: clamp(34px, 5vw, 62px);
-  font-weight: 800;
-  line-height: 1.06;
-  letter-spacing: -0.025em;
+  max-width: 18ch;
+  font-size: clamp(32px, 3.85vw, 50px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
   color: #ffffff;
 }
 
 .landing-lead {
-  margin: 20px 0 0;
-  max-width: 56ch;
+  margin: 18px 0 0;
+  max-width: 52ch;
   color: #d8e2f0;
-  font-size: clamp(16px, 1.4vw, 18px);
+  font-size: clamp(15px, 1.3vw, 17px);
   line-height: 1.65;
 }
 
@@ -885,7 +901,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  margin-top: 28px;
+  margin-top: 26px;
 }
 
 .landing-cta-secondary {
@@ -907,91 +923,217 @@
   border-color: #ffffff;
 }
 
-.hero-network-panel {
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: var(--radius-md);
-  background: var(--navy-mid);
-  padding: 24px;
+.hero-metrics-strip {
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
 }
 
-.hero-panel-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
-  padding-bottom: 14px;
+.hero-metrics-strip-status {
+  color: #cbd5e1;
+  font-size: 13px;
 }
 
-.hero-panel-head h2 {
+.hero-metrics-offline {
   margin: 0;
-  font-size: 16px;
-  font-weight: 700;
-  color: #ffffff;
-}
-
-.hero-panel-head span {
-  font-size: 12px;
   color: #cbd5e1;
+  font-size: 13px;
+  line-height: 1.55;
+  max-width: 48ch;
 }
 
-.hero-metrics-grid {
+.hero-metrics-row {
+  margin: 0;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-  margin: 18px 0 0;
 }
 
-.hero-metric {
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: var(--radius-sm);
-  background: rgba(14, 34, 61, 0.55);
-  padding: 14px;
+.hero-metric-item {
+  border-left: 2px solid rgba(255, 255, 255, 0.2);
+  padding-left: 12px;
 }
 
-.hero-metric dt {
-  font-size: 12px;
+.hero-metric-item dt {
   color: #cbd5e1;
+  font-size: 12px;
   font-weight: 600;
 }
 
-.hero-metric dd {
-  margin: 8px 0 0;
-  font-size: 28px;
+.hero-metric-item dd {
+  margin: 4px 0 0;
+  font-size: 26px;
   font-weight: 800;
-  line-height: 1;
+  line-height: 1.05;
   color: #ffffff;
 }
 
-.hero-metric-accent dd {
+.hero-metric-item-accent {
+  border-left-color: var(--amber);
+}
+
+.hero-metric-item-accent dd {
   color: var(--amber);
 }
 
-.hero-panel-regions {
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
+.hero-metrics-regions {
+  margin: 14px 0 0;
+  color: #cbd5e1;
+  font-size: 13px;
+}
+
+.hero-metrics-regions strong {
+  color: #ffffff;
+}
+
+/* ---------- Hero 3D Diorama Stage ---------- */
+
+.landing-hero-stage {
+  min-width: 0;
+}
+
+.hero-diorama-shell {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--radius-lg);
+  background: radial-gradient(circle at 50% 42%, #18365f 0%, #0e223d 74%);
+  padding: 14px;
+}
+
+.hero-diorama-canvas {
+  width: 100%;
+  height: 416px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.hero-diorama-canvas:active {
+  cursor: grabbing;
+}
+
+.hero-diorama-loading,
+.hero-diorama-fallback {
+  min-height: 492px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--radius-lg);
+  background: var(--navy-mid);
+}
+
+.hero-diorama-controls {
+  margin-top: 12px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  font-size: 13px;
-  color: #d8e2f0;
+  gap: 8px;
 }
 
-.hero-panel-note {
-  margin: 16px 0 0;
+.hero-diorama-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hero-preset-btn,
+.hero-motion-btn {
+  min-height: 44px;
+  padding: 0 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(255, 255, 255, 0.07);
+  color: #e2e8f0;
   font-size: 13px;
-  line-height: 1.55;
+  font-weight: 700;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.hero-preset-btn:hover,
+.hero-motion-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.56);
+  color: #ffffff;
+}
+
+.hero-preset-btn[aria-pressed="true"] {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: var(--navy);
+}
+
+.hero-motion-btn[aria-pressed="true"] {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: var(--navy);
+}
+
+.hero-diorama-caption {
+  margin: 10px 0 0;
   color: #cbd5e1;
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 /* ---------- Public Map Section ---------- */
 
 .landing-map-section {
-  background: var(--ground);
+  background: var(--surface);
   border-bottom: 1px solid var(--border-subtle);
+}
+
+.map-frame-bar {
+  max-width: 1380px;
+  margin: 0 auto;
+  padding: 48px 28px 22px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.map-frame-bar h2 {
+  margin: 0;
+  font-size: clamp(24px, 2.8vw, 34px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.map-frame-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.map-coord-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 11px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--ground);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.map-frame-sub {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
 }
 
 .public-map-shell {
@@ -1011,11 +1153,12 @@
   gap: 20px;
 }
 
-.public-map-sidebar h2 {
+.public-map-sidebar h2,
+.public-map-sidebar h3 {
   margin: 0;
-  font-size: 26px;
-  font-weight: 800;
-  line-height: 1.15;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
   letter-spacing: -0.02em;
   color: var(--ink);
 }
@@ -1133,27 +1276,36 @@
   font-size: 15px;
 }
 
-/* ---------- Landing Narrative Sections ---------- */
+/* ---------- Landing Narrative & Interactive 3D Workflow ---------- */
 
 .landing-section {
-  padding: clamp(56px, 7vw, 88px) 28px;
+  padding: clamp(52px, 6.5vw, 84px) 28px;
 }
 
 .landing-section-inner {
-  max-width: 1200px;
+  max-width: 1260px;
   margin: 0 auto;
 }
 
+.section-kicker {
+  margin: 0 0 8px;
+  color: var(--link);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
 .landing-section-head {
-  max-width: 680px;
+  max-width: 720px;
 }
 
 .landing-section-head h2 {
   margin: 0;
-  font-size: clamp(28px, 3.6vw, 44px);
-  font-weight: 800;
-  line-height: 1.12;
-  letter-spacing: -0.025em;
+  font-size: clamp(26px, 3.1vw, 38px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--ink);
 }
 
 .landing-section-head p {
@@ -1164,86 +1316,338 @@
 }
 
 .landing-workflow {
+  background: var(--ground);
+  color: var(--ink);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.workflow-showcase {
+  margin-top: 36px;
+  display: grid;
+  grid-template-columns: minmax(300px, 0.84fr) minmax(0, 1.16fr);
+  gap: 28px;
+  align-items: start;
+}
+
+.workflow-tablist {
+  display: grid;
+  gap: 10px;
+}
+
+.workflow-tab {
+  width: 100%;
+  min-height: 44px;
+  padding: 18px 20px;
+  text-align: left;
+  border: 1.5px solid var(--border-subtle);
+  border-left: 4px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--ink);
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.workflow-tab:hover {
+  border-color: var(--navy);
+  background: #fcfcfa;
+}
+
+.workflow-tab[aria-selected="true"] {
   background: var(--navy);
+  border-color: var(--navy);
+  border-left-color: var(--amber);
   color: #ffffff;
 }
 
-.landing-workflow .landing-section-head p {
-  color: #cbd5e1;
+.workflow-tab-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
 }
 
-.workflow-steps {
-  list-style: none;
-  margin: 40px 0 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 20px;
-}
-
-.workflow-step {
-  border-top: 2px solid rgba(255, 255, 255, 0.24);
-  padding-top: 18px;
-}
-
-.workflow-step-num {
-  display: inline-block;
-  color: var(--amber);
+.workflow-tab-num {
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
+  color: var(--link);
 }
 
-.workflow-step h3 {
-  margin: 12px 0 8px;
+.workflow-tab[aria-selected="true"] .workflow-tab-num {
+  color: var(--amber);
+}
+
+.workflow-tab-title {
+  font-family: var(--font-display), var(--font-sans), system-ui, sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.workflow-tab-copy {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink-muted);
+}
+
+.workflow-tab[aria-selected="true"] .workflow-tab-copy {
+  color: #d8e2f0;
+}
+
+.workflow-stage-panel {
+  position: sticky;
+  top: 96px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+  box-shadow: 0 12px 32px rgba(14, 34, 61, 0.08);
+}
+
+.workflow-panel-head {
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.workflow-panel-code {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.workflow-panel-head h3 {
+  margin: 3px 0 0;
   font-size: 20px;
   font-weight: 700;
+  line-height: 1.22;
+  color: var(--ink);
+}
+
+.cutaway-viewport-shell {
+  background: radial-gradient(circle at 50% 42%, #ffffff 0%, #f1efe7 86%);
+}
+
+.cutaway-canvas {
+  width: 100%;
+  height: 386px;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+.cutaway-canvas:active {
+  cursor: grabbing;
+}
+
+.cutaway-loading,
+.cutaway-fallback {
+  min-height: 452px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 28px;
+  background: #f8f7f2;
+}
+
+.cutaway-footer-bar {
+  padding: 12px 18px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--surface);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cutaway-layer-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.cutaway-layer-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cutaway-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  display: inline-block;
+  border: 1px solid rgba(14, 34, 61, 0.25);
+}
+
+.cutaway-swatch-asphalt {
+  background: #2a3545;
+}
+
+.cutaway-swatch-gravel {
+  background: #b1a898;
+}
+
+.cutaway-swatch-soil {
+  background: #8a6342;
+}
+
+.cutaway-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cutaway-tool-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.cutaway-tool-btn-text {
+  font-size: 13px;
+}
+
+.cutaway-tool-btn:hover {
+  background: var(--ground);
+  border-color: var(--navy);
+}
+
+.cutaway-tool-btn[aria-pressed="true"] {
+  background: var(--navy);
+  border-color: var(--navy);
   color: #ffffff;
 }
 
-.workflow-step p {
+.workflow-panel-note {
   margin: 0;
+  padding: 14px 22px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--ground);
+  color: var(--ink-secondary);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+/* ---------- Two-Tone Split Roles Section ---------- */
+
+.landing-roles {
+  background: var(--ground);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.roles-split-two-tone {
+  margin-top: 34px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+
+.role-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  border: 1px solid var(--border-subtle);
+}
+
+.role-card-citizen {
+  background: var(--surface);
+  border-top: 4px solid var(--navy);
+  color: var(--ink);
+}
+
+.role-card-officer {
+  background: var(--navy);
+  border-color: rgba(255, 255, 255, 0.14);
+  border-top: 4px solid var(--amber);
+  color: #ffffff;
+}
+
+.role-card-tag {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.role-card-citizen .role-card-tag {
+  color: var(--link);
+}
+
+.role-card-officer .role-card-tag {
+  color: var(--amber);
+}
+
+.role-card h3 {
+  margin: 0 0 10px;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.role-card p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.role-card-citizen p {
+  color: var(--ink-secondary);
+}
+
+.role-card-officer p {
   color: #d8e2f0;
+}
+
+.role-feature-list {
+  margin: 20px 0 26px;
+  padding: 18px 0 0 20px;
+  display: grid;
+  gap: 10px;
   font-size: 14px;
   line-height: 1.6;
 }
 
-.landing-roles {
-  background: var(--surface);
+.role-card-citizen .role-feature-list {
   border-top: 1px solid var(--border-subtle);
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.landing-roles-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: 48px;
-  align-items: start;
-}
-
-.roles-list {
-  display: grid;
-  gap: 16px;
-}
-
-.role-item {
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--ground);
-  padding: 20px 22px;
-}
-
-.role-item h3 {
-  margin: 0 0 8px;
-  font-size: 18px;
-  font-weight: 800;
-  color: var(--ink);
-}
-
-.role-item p {
-  margin: 0;
   color: var(--ink-secondary);
-  font-size: 14px;
-  line-height: 1.65;
+}
+
+.role-card-officer .role-feature-list {
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  color: #e2e8f0;
+}
+
+.role-card-officer .role-feature-list li::marker {
+  color: var(--amber);
+}
+
+.role-card-action {
+  margin-top: auto;
 }
 
 .landing-final {
@@ -1262,9 +1666,9 @@
 .landing-final h2 {
   margin: 0;
   max-width: 24ch;
-  font-size: clamp(26px, 3.2vw, 38px);
-  font-weight: 800;
-  line-height: 1.15;
+  font-size: clamp(24px, 2.8vw, 34px);
+  font-weight: 700;
+  line-height: 1.18;
   letter-spacing: -0.02em;
 }
 
@@ -1348,10 +1752,10 @@
 
 .page-title {
   margin: 6px 0 0;
-  font-size: clamp(26px, 3vw, 34px);
-  font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.025em;
+  font-size: clamp(26px, 2.8vw, 32px);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
   color: var(--ink);
 }
 
@@ -1552,9 +1956,9 @@
 
 .auth-card h1 {
   margin: 12px 0 6px;
-  font-size: 28px;
-  font-weight: 800;
-  letter-spacing: -0.025em;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--ink);
 }
 
@@ -1888,9 +2292,9 @@
 
 .fallback-card h1 {
   margin: 8px 0 10px;
-  font-size: 28px;
-  font-weight: 800;
-  line-height: 1.15;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.18;
   color: var(--ink);
 }
 
@@ -1939,13 +2343,40 @@
     gap: 28px;
   }
 
-  .workflow-steps {
-    grid-template-columns: repeat(2, 1fr);
+  .hero-diorama-canvas {
+    height: 360px;
   }
 
-  .landing-roles-grid {
+  .hero-diorama-loading,
+  .hero-diorama-fallback {
+    min-height: 420px;
+  }
+
+  .workflow-showcase {
     grid-template-columns: 1fr;
-    gap: 28px;
+    gap: 20px;
+  }
+
+  .workflow-stage-panel {
+    position: static;
+  }
+
+  .cutaway-canvas {
+    height: 340px;
+  }
+
+  .cutaway-loading,
+  .cutaway-fallback {
+    min-height: 390px;
+  }
+
+  .roles-split-two-tone {
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+
+  .map-frame-meta {
+    align-items: flex-start;
   }
 
   .public-map-shell {
@@ -2068,13 +2499,15 @@
 
   .brand-mark,
   .brand-mark svg {
-    width: 34px;
-    height: 34px;
-    flex: 0 0 34px;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
   }
 
   .brand-copy strong {
-    font-size: 16px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
   }
 
   .brand-copy small {
@@ -2088,8 +2521,8 @@
   }
 
   .header-login {
-    min-width: 72px;
-    padding: 0 12px;
+    min-width: 66px;
+    padding: 0 10px;
     font-size: 13px;
   }
 
@@ -2109,20 +2542,43 @@
   }
 
   .landing-hero-inner {
-    padding: 36px 16px 40px;
+    padding: 32px 16px 40px;
+    gap: 24px;
   }
 
-  .hero-metrics-grid {
-    grid-template-columns: 1fr 1fr 1fr;
+  .hero-metrics-row {
     gap: 8px;
   }
 
-  .hero-metric {
+  .hero-metric-item {
+    padding-left: 8px;
+  }
+
+  .hero-metric-item dd {
+    font-size: 22px;
+  }
+
+  .hero-diorama-shell {
     padding: 10px;
   }
 
-  .hero-metric dd {
-    font-size: 22px;
+  .hero-diorama-canvas {
+    height: 300px;
+  }
+
+  .hero-diorama-loading,
+  .hero-diorama-fallback {
+    min-height: 360px;
+  }
+
+  .hero-diorama-controls {
+    align-items: stretch;
+  }
+
+  .hero-preset-btn,
+  .hero-motion-btn {
+    padding: 0 10px;
+    font-size: 12px;
   }
 
   .landing-actions {
@@ -2134,9 +2590,37 @@
     padding: 44px 16px;
   }
 
-  .workflow-steps {
-    grid-template-columns: 1fr;
-    gap: 16px;
+  .workflow-tab {
+    padding: 14px 16px;
+  }
+
+  .workflow-panel-head {
+    padding: 14px 16px;
+  }
+
+  .cutaway-canvas {
+    height: 290px;
+  }
+
+  .cutaway-loading,
+  .cutaway-fallback {
+    min-height: 340px;
+  }
+
+  .cutaway-footer-bar {
+    padding: 12px 14px;
+  }
+
+  .workflow-panel-note {
+    padding: 12px 16px;
+  }
+
+  .map-frame-bar {
+    padding: 36px 16px 18px;
+  }
+
+  .role-card {
+    padding: 22px 18px;
   }
 
   .public-map-sidebar {
@@ -2204,3 +2688,4 @@
     scroll-behavior: auto !important;
   }
 }
+

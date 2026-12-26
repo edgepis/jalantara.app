@@ -74,7 +74,7 @@ export default function PublicMapExplorer({
     <div className="public-map-shell">
       <aside className="public-map-sidebar" aria-label="Filter peta laporan publik">
         <div>
-          <h2>Peta laporan jalan</h2>
+          <h3>Filter peta</h3>
           <p className="sidebar-intro">
             Saring laporan terverifikasi berdasarkan wilayah dan status tindak lanjut.
           </p>
