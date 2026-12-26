@@ -9,146 +9,236 @@ export const instant = false;
 
 export default function Home() {
   return (
-    <main className="landing-page">
+    <>
       <AppHeader />
 
-      <section className="landing-hero" id="beranda">
-        <div className="landing-hero-grid">
-          <div className="landing-hero-copy">
-            <p className="landing-kicker">Jaringan jalan Banjarbaru & Kalimantan Selatan</p>
-            <h1>
-              Jalan rusak,
-              <br />
-              <em>menjadi terlihat.</em>
-            </h1>
-            <p className="landing-lead">
-              Laporkan kerusakan jalan dengan lokasi dan bukti. Pantau keputusan, jadwal,
-              hingga pekerjaan selesai dalam satu alur yang terbuka.
-            </p>
-            <div className="landing-actions">
-              <Link href="/laporan/baru" className="landing-primary">Laporkan kerusakan</Link>
-              <a href="#peta" className="landing-secondary">Lihat peta publik</a>
-            </div>
-          </div>
-
-          <div className="landing-live" aria-label="Ringkasan layanan publik">
-            <div className="landing-live-head">
-              <span>JALANTARA LIVE</span>
-              <span>Banjarbaru</span>
-            </div>
-            <div className="landing-live-map">
-              <div className="landing-route route-a" />
-              <div className="landing-route route-b" />
-              <div className="landing-route route-c" />
-              <span className="landing-pin pin-a" />
-              <span className="landing-pin pin-b" />
-              <span className="landing-pin pin-c" />
-              <div className="landing-live-card">
-                <span>STATUS PUBLIK</span>
-                <strong>Kerusakan terdokumentasi</strong>
-                <small>Lokasi · Bukti · Tindak lanjut</small>
+      <main id="main-content" tabIndex={-1} className="landing-main">
+        <section className="landing-hero" id="beranda">
+          <div className="landing-hero-inner">
+            <div className="landing-hero-copy">
+              <p className="hero-region-tag">Banjarbaru dan Kalimantan Selatan</p>
+              <h1>Laporkan jalan rusak, pantau sampai selesai.</h1>
+              <p className="landing-lead">
+                Tandai titik kerusakan pada peta, unggah foto bukti, dan ikuti setiap keputusan
+                petugas hingga jadwal perbaikan serta foto hasil selesai tercatat terbuka.
+              </p>
+              <div className="landing-actions">
+                <Link href="/laporan/baru" className="btn-amber">
+                  Laporkan kerusakan
+                </Link>
+                <a href="#peta" className="landing-cta-secondary">
+                  Lihat peta publik
+                </a>
               </div>
             </div>
-          </div>
-        </div>
-        <a className="landing-scroll" href="#masalah">Gulir untuk memahami</a>
-      </section>
 
-      <section className="landing-problem" id="masalah">
-        <div className="landing-section-inner">
-          <div className="landing-section-heading">
-            <p className="landing-kicker dark">Masalah yang sering terulang</p>
-            <h2>Laporan jalan rusak sering berhenti di percakapan.</h2>
+            <Suspense
+              fallback={
+                <div className="hero-network-panel" role="status" aria-live="polite">
+                  <div className="hero-panel-head">
+                    <h2>Status peta publik</h2>
+                    <span>Memuat data…</span>
+                  </div>
+                  <p className="hero-panel-note">
+                    Mengambil ringkasan titik laporan terverifikasi dari basis data.
+                  </p>
+                </div>
+              }
+            >
+              <HeroNetworkSummary />
+            </Suspense>
           </div>
-          <div className="landing-problem-grid">
-            <article>
-              <span>01</span>
-              <h3>Lokasi tidak jelas</h3>
-              <p>Pesan teks tanpa pin lokasi sulit divalidasi dan diserahkan kepada petugas.</p>
-            </article>
-            <article>
-              <span>02</span>
-              <h3>Tindak lanjut tidak terlihat</h3>
-              <p>Warga tidak tahu apakah laporan diterima, dijadwalkan, atau sedang ditangani.</p>
-            </article>
-            <article>
-              <span>03</span>
-              <h3>Data tersebar</h3>
-              <p>Bukti, status, jadwal, dan hasil perbaikan tidak berada dalam satu catatan.</p>
-            </article>
-          </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="landing-workflow" id="cara-kerja">
-        <div className="landing-section-inner">
-          <div className="landing-section-heading light">
-            <p className="landing-kicker">Satu alur yang dapat dilacak</p>
-            <h2>Dari titik kerusakan sampai laporan selesai.</h2>
+        <section className="landing-map-section" id="peta" aria-label="Peta laporan jalan publik">
+          <Suspense
+            fallback={
+              <div className="landing-map-loading" role="status" aria-live="polite">
+                Memuat peta laporan publik…
+              </div>
+            }
+          >
+            <PublicMapSection />
+          </Suspense>
+        </section>
+
+        <section className="landing-section landing-workflow" id="cara-kerja">
+          <div className="landing-section-inner">
+            <div className="landing-section-head">
+              <h2>Empat tahap dari laporan masuk sampai selesai</h2>
+              <p>
+                Setiap perubahan status dicatat beserta tanggal dan bukti agar warga dan petugas
+                melihat informasi yang sama.
+              </p>
+            </div>
+            <ol className="workflow-steps">
+              {[
+                [
+                  "01",
+                  "Lapor dengan lokasi dan foto",
+                  "Tentukan pin di peta, pilih wilayah, tuliskan patokan jalan, dan unggah 1 sampai 3 foto kerusakan.",
+                ],
+                [
+                  "02",
+                  "Verifikasi petugas",
+                  "Petugas memeriksa kelayakan laporan dan tingkat kerusakan. Jika ditolak, alasan ditampilkan agar bisa diperbaiki.",
+                ],
+                [
+                  "03",
+                  "Jadwal dan perbaikan",
+                  "Laporan yang diterima masuk peta publik, lalu petugas mencatat jadwal kerja dan foto sebelum perbaikan.",
+                ],
+                [
+                  "04",
+                  "Penutupan dengan bukti hasil",
+                  "Setelah selesai, foto hasil perbaikan dan status akhir dapat dilihat di ringkasan publik.",
+                ],
+              ].map(([number, title, copy]) => (
+                <li key={number} className="workflow-step">
+                  <span className="workflow-step-num mono-data">{number}</span>
+                  <h3>{title}</h3>
+                  <p>{copy}</p>
+                </li>
+              ))}
+            </ol>
           </div>
-          <div className="landing-workflow-grid">
-            {[
-              ["01", "Lapor", "Pilih lokasi, unggah bukti, dan jelaskan tingkat kerusakan."],
-              ["02", "Tinjau", "Petugas memeriksa laporan dan menentukan tindak lanjut."],
-              ["03", "Perbaiki", "Jadwal serta perkembangan perbaikan dicatat."],
-              ["04", "Selesai", "Foto hasil dan status akhir dapat dilihat publik."],
-            ].map(([number, title, copy]) => (
-              <article key={number}>
-                <span>{number}</span>
-                <h3>{title}</h3>
-                <p>{copy}</p>
+        </section>
+
+        <section className="landing-section landing-roles" id="peran">
+          <div className="landing-section-inner landing-roles-grid">
+            <div className="landing-section-head">
+              <h2>Dibangun untuk warga dan petugas lapangan</h2>
+              <p>
+                Identitas pelapor dan foto laporan awal dijaga privat. Publik hanya melihat lokasi
+                terverifikasi, status penanganan, jadwal, dan foto hasil setelah selesai.
+              </p>
+            </div>
+            <div className="roles-list">
+              <article className="role-item">
+                <h3>Untuk warga</h3>
+                <p>
+                  Kirim laporan langsung dari ponsel, pantau riwayat status pada akun sendiri, dan
+                  perbaiki laporan yang ditolak tanpa perlu membuat laporan baru dari nol.
+                </p>
               </article>
-            ))}
+              <article className="role-item">
+                <h3>Untuk petugas</h3>
+                <p>
+                  Saring antrean berdasarkan status dan wilayah, catat keputusan peninjauan,
+                  perbarui progres beserta foto sebelum dan sesudah, lalu unduh rekap CSV kapan saja.
+                </p>
+              </article>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="landing-map-section" id="peta">
-        <Suspense fallback={<div className="landing-map-loading">Memuat peta laporan publik...</div>}>
-          <PublicMapSection />
-        </Suspense>
-      </section>
+        <section className="landing-section landing-final">
+          <div className="landing-section-inner landing-final-inner">
+            <div>
+              <h2>Temukan kerusakan jalan di sekitar Anda?</h2>
+              <p>
+                Buat akun warga untuk melapor dalam hitungan menit, atau masuk sebagai petugas untuk
+                mengelola antrean wilayah.
+              </p>
+            </div>
+            <div className="landing-actions">
+              <Link href="/laporan/baru" className="btn-amber">
+                Buat laporan sekarang
+              </Link>
+              <Link href="/masuk" className="landing-cta-secondary">
+                Masuk ke akun
+              </Link>
+            </div>
+          </div>
+        </section>
+      </main>
 
-      <section className="landing-roles" id="peran">
-        <div className="landing-section-inner landing-roles-grid">
-          <div>
-            <p className="landing-kicker dark">Dibangun untuk dua peran</p>
-            <h2>Satu ruang kerja, tanggung jawab yang jelas.</h2>
-          </div>
-          <div className="landing-role-list">
-            <article>
-              <span>Warga</span>
-              <p>Membuat laporan, melampirkan foto, dan memantau status tindak lanjut.</p>
-            </article>
-            <article>
-              <span>Petugas</span>
-              <p>Meninjau laporan, menjadwalkan pekerjaan, memperbarui progres, dan menutup laporan.</p>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <section className="landing-final">
-        <div className="landing-section-inner landing-final-inner">
-          <p className="landing-kicker">Bersama menjaga jalan</p>
-          <h2>Setiap kerusakan layak dilihat dan ditindaklanjuti.</h2>
-          <div className="landing-actions">
-            <Link href="/laporan/baru" className="landing-primary">Laporkan sekarang</Link>
-            <Link href="/masuk" className="landing-secondary">Masuk sebagai petugas</Link>
-          </div>
-        </div>
-      </section>
-      <footer className="landing-footer">
-        <div className="landing-section-inner">
-          <p>JALANTARA · Pantau jalan & perbaikan</p>
-          <nav aria-label="Footer">
+      <footer className="site-footer">
+        <div className="site-footer-inner">
+          <p>
+            <span translate="no">JALANTARA</span>, layanan pelaporan dan pemantauan perbaikan jalan.
+          </p>
+          <nav aria-label="Navigasi footer">
             <Link href="/privasi">Privasi</Link>
             <Link href="/dukungan">Dukungan</Link>
             <Link href="/masuk">Masuk</Link>
           </nav>
         </div>
       </footer>
-    </main>
+    </>
+  );
+}
+
+async function HeroNetworkSummary() {
+  await connection();
+  let data: {
+    total: number;
+    active: number;
+    completed: number;
+    regionNames: string[];
+  } | null = null;
+
+  try {
+    const [reports, regions] = await Promise.all([listPublicReports(), listRegions()]);
+    data = {
+      total: reports.length,
+      active: reports.filter((item) => item.status !== "COMPLETED").length,
+      completed: reports.filter((item) => item.status === "COMPLETED").length,
+      regionNames: regions.map((region) => region.name),
+    };
+  } catch {
+    data = null;
+  }
+
+  if (!data) {
+    return (
+      <aside className="hero-network-panel" aria-label="Ringkasan peta publik">
+        <div className="hero-panel-head">
+          <h2>Status peta publik</h2>
+          <span>Mode luring sementara</span>
+        </div>
+        <p className="hero-panel-note">
+          Ringkasan data publik belum dapat dimuat saat ini. Anda tetap dapat membaca alur layanan
+          atau mencoba memuat ulang halaman.
+        </p>
+      </aside>
+    );
+  }
+
+  return (
+    <aside className="hero-network-panel" aria-label="Ringkasan data peta publik">
+      <div className="hero-panel-head">
+        <h2>Data publik terverifikasi</h2>
+        <span>Pembaruan langsung</span>
+      </div>
+      <dl className="hero-metrics-grid">
+        <div className="hero-metric">
+          <dt>Terverifikasi</dt>
+          <dd className="mono-data">{data.total}</dd>
+        </div>
+        <div className="hero-metric hero-metric-accent">
+          <dt>Ditangani</dt>
+          <dd className="mono-data">{data.active}</dd>
+        </div>
+        <div className="hero-metric">
+          <dt>Selesai</dt>
+          <dd className="mono-data">{data.completed}</dd>
+        </div>
+      </dl>
+      <div className="hero-panel-regions">
+        <span>
+          Wilayah aktif:{" "}
+          <strong>
+            {data.regionNames.length > 0 ? data.regionNames.join(", ") : "Belum dikonfigurasi"}
+          </strong>
+        </span>
+      </div>
+      <p className="hero-panel-note">
+        {data.total > 0
+          ? "Klik titik pada peta di bawah untuk melihat ringkasan non-pribadi dan status penanganannya."
+          : "Belum ada laporan terverifikasi di peta publik. Jadilah warga pertama yang melaporkan titik kerusakan jalan."}
+      </p>
+    </aside>
   );
 }
 
@@ -171,8 +261,8 @@ async function PublicMapSection() {
 
   if (!loaded) {
     return (
-      <div className="landing-map-loading" role="status">
-        Data peta publik sedang tidak tersedia sementara. Silakan muat ulang beberapa saat lagi.
+      <div className="landing-map-loading" role="status" aria-live="polite">
+        Data peta publik sedang tidak tersedia sementara. Muat ulang halaman beberapa saat lagi.
       </div>
     );
   }

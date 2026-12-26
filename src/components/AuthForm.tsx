@@ -119,6 +119,12 @@ export default function AuthForm({ mode }: Props) {
 
   return (
     <div className="w-full">
+      {!isFirebaseClientConfigured() && (
+        <p role="status" className="alert-info mt-4 text-xs">
+          Konfigurasi Firebase publik belum dipasang pada environment ini. Lengkapi variabel
+          NEXT_PUBLIC_FIREBASE_* di .env.local untuk mengaktifkan login.
+        </p>
+      )}
       <button
         type="button"
         onClick={signInWithGoogle}
@@ -131,23 +137,40 @@ export default function AuthForm({ mode }: Props) {
           <path fill="#FBBC05" d="M6.49 13.94A5.85 5.85 0 0 1 6.18 12c0-.67.11-1.32.31-1.94V7.42H3.21A9.72 9.72 0 0 0 2.25 12c0 1.65.39 3.21 1.09 4.58l3.15-2.64Z"/>
           <path fill="#EA4335" d="M12 5.99c1.44 0 2.73.49 3.75 1.47l2.81-2.81A9.36 9.36 0 0 0 12 2.25a9.72 9.72 0 0 0-8.79 5.17l3.28 2.64C7.27 7.72 9.44 5.99 12 5.99Z"/>
         </svg>
-        {pending ? "Memproses..." : mode === "register" ? "Daftar dengan Google" : "Lanjutkan dengan Google"}
+        {pending
+          ? "Memproses…"
+          : mode === "register"
+            ? "Daftar dengan Google"
+            : "Lanjutkan dengan Google"}
       </button>
 
-      <div className="auth-divider"><span>atau gunakan email</span></div>
+      <div className="auth-divider">
+        <span>atau gunakan email</span>
+      </div>
 
       <form onSubmit={submit}>
         {mode === "register" && (
-          <label className="auth-form-field">
+          <label className="form-field">
             <span>Nama lengkap</span>
-            <input name="name" required minLength={2} maxLength={100} className="form-input" />
+            <input
+              name="name"
+              type="text"
+              autoComplete="name"
+              required
+              minLength={2}
+              maxLength={100}
+              className="form-input"
+              placeholder="Nama lengkap Anda…"
+            />
           </label>
         )}
-        <label className="auth-form-field">
+        <label className="form-field">
           <span>Email</span>
           <input
             name="email"
             type="email"
+            autoComplete="email"
+            spellCheck={false}
             required
             value={emailInput}
             onChange={(event) => setEmailInput(event.target.value)}
@@ -155,30 +178,35 @@ export default function AuthForm({ mode }: Props) {
             placeholder="nama@email.com"
           />
         </label>
-        <label className="auth-form-field auth-password-field">
+        <label className="form-field">
           <span>Kata sandi</span>
-          <div>
+          <div className="auth-password-wrap">
             <input
               name="password"
               type={showPassword ? "text" : "password"}
+              autoComplete={mode === "register" ? "new-password" : "current-password"}
               required
               minLength={8}
               className="form-input"
               placeholder="Minimal 8 karakter"
             />
-            <button type="button" onClick={() => setShowPassword((shown) => !shown)}>
+            <button
+              type="button"
+              onClick={() => setShowPassword((shown) => !shown)}
+              className="auth-password-toggle"
+            >
               {showPassword ? "Sembunyikan" : "Tampilkan"}
             </button>
           </div>
         </label>
 
         {mode === "login" && (
-          <div className="mt-2 text-right">
+          <div className="mt-1 flex justify-end">
             <button
               type="button"
               disabled={pending || !isFirebaseClientConfigured()}
               onClick={() => void handlePasswordReset()}
-              className="border-0 bg-transparent p-0 text-xs font-semibold text-blue-700 hover:underline disabled:opacity-50"
+              className="back-link text-sm"
             >
               Lupa kata sandi?
             </button>
@@ -186,21 +214,21 @@ export default function AuthForm({ mode }: Props) {
         )}
 
         {error && (
-          <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p role="alert" className="alert-error mt-4">
             {error}
           </p>
         )}
         {notice && (
-          <p role="status" className="mt-4 rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+          <p role="status" aria-live="polite" className="alert-success mt-4">
             {notice}
           </p>
         )}
         <button
           disabled={pending || !isFirebaseClientConfigured()}
           type="submit"
-          className="primary-action mt-6 w-full"
+          className="btn-primary mt-5 w-full"
         >
-          {pending ? "Memproses..." : mode === "register" ? "Buat akun" : "Masuk"}
+          {pending ? "Memproses…" : mode === "register" ? "Buat akun warga" : "Masuk ke akun"}
         </button>
       </form>
     </div>

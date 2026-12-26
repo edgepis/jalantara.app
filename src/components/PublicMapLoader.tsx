@@ -6,8 +6,8 @@ import type { PublicReportPoint } from "@/components/PublicMapExplorer";
 const PublicMapExplorer = dynamic(() => import("@/components/PublicMapExplorer"), {
   ssr: false,
   loading: () => (
-    <div className="grid min-h-[520px] place-items-center rounded-2xl border border-slate-300 bg-slate-50 text-sm text-slate-500">
-      Memuat peta OpenStreetMap...
+    <div className="landing-map-loading" role="status" aria-live="polite">
+      Memuat peta OpenStreetMap…
     </div>
   ),
 });

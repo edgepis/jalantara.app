@@ -9,14 +9,18 @@ export default function AppError({
   reset: () => void;
 }) {
   return (
-    <main className="fallback-page">
+    <main id="main-content" tabIndex={-1} className="fallback-page">
       <div className="fallback-card">
-        <p className="fallback-code">Gangguan</p>
+        <p className="fallback-code">Gangguan sementara</p>
         <h1>Halaman tidak dapat dimuat</h1>
-        <p>Sistem mengalami gangguan sementara. Coba muat ulang halaman sebelum melanjutkan.</p>
+        <p>Sistem mengalami kendala saat memproses permintaan ini. Coba muat ulang halaman.</p>
         <div className="fallback-actions">
-          <button type="button" onClick={reset}>Muat ulang</button>
-          <Link href="/">Kembali ke beranda</Link>
+          <button type="button" onClick={reset} className="btn-primary">
+            Muat ulang
+          </button>
+          <Link href="/" className="btn-secondary">
+            Kembali ke beranda
+          </Link>
         </div>
       </div>
     </main>

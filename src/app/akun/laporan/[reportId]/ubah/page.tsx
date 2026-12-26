@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
 import { getPrivateMediaUrls, getReporterReport, listRegions } from "@/lib/firestore-data";
@@ -7,6 +8,10 @@ import ReportSubmissionForm from "@/components/ReportSubmissionForm";
 import BackButton from "@/components/BackButton";
 
 export const instant = false;
+
+export const metadata: Metadata = {
+  title: "Ubah Laporan",
+};
 
 export default async function EditReportPage({
   params,
@@ -28,32 +33,37 @@ export default async function EditReportPage({
   ]);
 
   return (
-    <main className="report-page">
+    <>
       <AppHeader />
-      <div className="report-page-inner">
-        <BackButton
-          href={`/akun/laporan/${reportId}`}
-          label="← Kembali ke laporan"
-          className="report-page-back"
-        />
-        <h1>{report.status === "REJECTED" ? "Perbaiki laporan" : "Ubah laporan"}</h1>
-        <p>Perbarui detail atau foto bukti (1–3 foto) lalu kirim ulang untuk ditinjau admin.</p>
+      <main id="main-content" tabIndex={-1} className="page-shell">
+        <div className="page-container">
+          <BackButton
+            href={`/akun/laporan/${reportId}`}
+            label="Kembali ke detail laporan"
+            className="back-link"
+          />
+          <h1 className="page-title">
+            {report.status === "REJECTED" ? "Perbaiki laporan" : "Ubah laporan"}
+          </h1>
+          <p className="page-subtitle">
+            Perbarui lokasi, detail, atau foto bukti (1 sampai 3 foto), lalu kirim ulang untuk
+            ditinjau petugas.
+          </p>
 
-        {report.status === "REJECTED" && report.rejectionReason && (
-          <div role="alert" className="mt-5 rounded-xl border border-red-200 bg-red-50 p-4">
-            <p className="text-xs font-bold uppercase tracking-wide text-red-800">
-              Alasan penolakan dari petugas
-            </p>
-            <p className="mt-1 text-sm text-red-900">{report.rejectionReason}</p>
-          </div>
-        )}
+          {report.status === "REJECTED" && report.rejectionReason && (
+            <div role="alert" className="alert-error mt-5">
+              <p className="m-0 font-bold">Alasan penolakan dari petugas</p>
+              <p className="m-0 mt-1">{report.rejectionReason}</p>
+            </div>
+          )}
 
-        <ReportSubmissionForm
-          regions={regions}
-          report={report}
-          existingMedia={mediaUrls.reportItems}
-        />
-      </div>
-    </main>
+          <ReportSubmissionForm
+            regions={regions}
+            report={report}
+            existingMedia={mediaUrls.reportItems}
+          />
+        </div>
+      </main>
+    </>
   );
 }

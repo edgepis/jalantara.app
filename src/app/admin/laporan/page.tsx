@@ -1,11 +1,17 @@
+import type { Metadata } from "next";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { listAdminReports, listRegions } from "@/lib/firestore-data";
-import { REPORT_STATUS_LABELS, SEVERITY_LABELS, type ReportStatus } from "@/lib/report-rules";
-import AppHeader from "@/components/AppHeader";
+import { REPORT_STATUS_LABELS, type ReportStatus } from "@/lib/report-rules";
+import AdminShell from "@/components/AdminShell";
+import { SeverityBadge, StatusBadge } from "@/components/StatusBadge";
 
 export const instant = false;
+
+export const metadata: Metadata = {
+  title: "Antrean Laporan Petugas",
+};
 
 type SearchParams = Promise<{
   status?: string;
@@ -65,189 +71,193 @@ export default async function AdminReportsPage({
     status !== "ALL" || region !== "ALL" || severity !== "ALL" || Boolean(query);
 
   return (
-    <main className="admin-shell">
-      <aside className="admin-sidebar">
-        <AppHeader variant="admin" />
-        <nav className="admin-nav" aria-label="Navigasi admin">
-          <Link href="/admin/laporan" aria-current="page">
-            Antrean laporan
-          </Link>
-          <Link href="/admin/rekap">Rekap wilayah</Link>
-        </nav>
-      </aside>
-      <section className="admin-content">
-        <div className="admin-heading">
-          <div>
-            <p className="section-kicker">Dashboard petugas</p>
-            <h1>Antrean laporan</h1>
-          </div>
-          <Link
-            href="/admin/rekap"
-            className="hidden rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold sm:block"
-          >
-            Lihat rekap
-          </Link>
+    <AdminShell active="queue">
+      <div className="page-header-row">
+        <div>
+          <h1 className="page-title">Antrean laporan</h1>
+          <p className="page-subtitle">
+            Tinjau laporan warga yang baru masuk, atur jadwal perbaikan, dan pantau penutupan di
+            tiap wilayah.
+          </p>
         </div>
+        <Link href="/admin/rekap" className="btn-secondary">
+          Buka rekap wilayah
+        </Link>
+      </div>
 
-        <div className="mb-4 flex flex-wrap gap-2">
-          {(["ALL", "SUBMITTED", "ACCEPTED", "SCHEDULED", "IN_PROGRESS", "COMPLETED", "REJECTED"] as const).map(
-            (key) => {
-              const count = key === "ALL" ? result.totalAll : result.statusCounts[key];
-              const active = status === key;
-              return (
-                <Link
-                  key={key}
-                  href={buildQueryHref({ status: key, region, severity, q: query, page: 1 })}
-                  className={`rounded-full border px-3 py-1.5 text-xs font-semibold ${
-                    active
-                      ? "border-blue-700 bg-blue-700 text-white"
-                      : "border-slate-200 bg-white text-slate-700 hover:border-blue-300"
-                  }`}
-                >
-                  {key === "ALL" ? "Semua" : REPORT_STATUS_LABELS[key as ReportStatus]} ({count})
-                </Link>
-              );
-            },
-          )}
-        </div>
-
-        <form
-          method="GET"
-          action="/admin/laporan"
-          className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 md:grid-cols-[1.4fr_1fr_1fr_1fr_auto]"
-        >
-          <input
-            type="search"
-            name="q"
-            defaultValue={query}
-            placeholder="Cari patokan jalan, deskripsi, atau ID..."
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-          />
-          <select
-            name="status"
-            defaultValue={status}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-          >
-            <option value="ALL">Semua status</option>
-            {(Object.keys(REPORT_STATUS_LABELS) as ReportStatus[]).map((key) => (
-              <option key={key} value={key}>
-                {REPORT_STATUS_LABELS[key]}
-              </option>
-            ))}
-          </select>
-          <select
-            name="region"
-            defaultValue={region}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-          >
-            <option value="ALL">Semua wilayah</option>
-            {regions.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-          <select
-            name="severity"
-            defaultValue={severity}
-            className="rounded-lg border border-slate-300 px-3 py-2 text-sm"
-          >
-            <option value="ALL">Semua tingkat</option>
-            <option value="HEAVY">Berat</option>
-            <option value="MEDIUM">Sedang</option>
-            <option value="LIGHT">Ringan</option>
-          </select>
-          <div className="flex gap-2">
-            <button
-              type="submit"
-              className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white"
+      <nav className="admin-filter-pills" aria-label="Saring cepat menurut status">
+        {(
+          ["ALL", "SUBMITTED", "ACCEPTED", "SCHEDULED", "IN_PROGRESS", "COMPLETED", "REJECTED"] as const
+        ).map((key) => {
+          const count = key === "ALL" ? result.totalAll : result.statusCounts[key];
+          const active = status === key;
+          return (
+            <Link
+              key={key}
+              href={buildQueryHref({ status: key, region, severity, q: query, page: 1 })}
+              aria-current={active ? "true" : undefined}
+              className="admin-filter-pill"
             >
-              Terapkan
-            </button>
-            {hasActiveFilters && (
-              <Link
-                href="/admin/laporan"
-                className="grid place-items-center rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700"
-              >
-                Reset
-              </Link>
-            )}
-          </div>
-        </form>
+              <span>{key === "ALL" ? "Semua" : REPORT_STATUS_LABELS[key as ReportStatus]}</span>
+              <span className="mono-data text-xs opacity-85">({count})</span>
+            </Link>
+          );
+        })}
+      </nav>
 
-        <p className="mt-4 text-xs font-semibold text-slate-500">
-          Menampilkan {result.items.length} dari {result.totalFiltered} laporan
-          {hasActiveFilters ? ` (total semua: ${result.totalAll})` : ""} · Halaman {result.page} dari{" "}
-          {result.totalPages}
-        </p>
-
-        <div className="mt-3 overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          {result.items.length > 0 ? (
-            result.items.map((report) => (
-              <Link
-                key={report.id}
-                href={`/admin/laporan/${report.id}`}
-                className="flex flex-col gap-3 border-b border-slate-200 p-5 last:border-b-0 hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between"
-              >
-                <div>
-                  <p className="text-xs font-semibold text-slate-500">
-                    {report.id.slice(0, 8)} ·{" "}
-                    {new Date(report.createdAt).toLocaleDateString("id-ID")}
-                  </p>
-                  <p className="mt-1 font-bold">{report.streetReference}</p>
-                  <p className="mt-1 text-sm text-slate-500">
-                    {report.regionName || "Belum dipetakan"} · {SEVERITY_LABELS[report.severity]}
-                  </p>
-                </div>
-                <span className="w-fit rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800">
-                  {REPORT_STATUS_LABELS[report.status]}
-                </span>
-              </Link>
-            ))
-          ) : (
-            <div className="p-8 text-center text-sm text-slate-500">
-              {hasActiveFilters
-                ? "Tidak ada laporan yang cocok dengan filter saat ini."
-                : "Belum ada laporan yang masuk."}
-            </div>
+      <form
+        method="GET"
+        action="/admin/laporan"
+        className="civic-card grid gap-3 md:grid-cols-[1.4fr_1fr_1fr_1fr_auto]"
+      >
+        <input
+          type="search"
+          name="q"
+          aria-label="Cari patokan jalan, deskripsi, atau ID laporan"
+          defaultValue={query}
+          placeholder="Cari patokan, deskripsi, atau ID…"
+          className="form-input"
+        />
+        <select
+          name="status"
+          aria-label="Filter status laporan"
+          defaultValue={status}
+          className="form-select"
+        >
+          <option value="ALL">Semua status</option>
+          {(Object.keys(REPORT_STATUS_LABELS) as ReportStatus[]).map((key) => (
+            <option key={key} value={key}>
+              {REPORT_STATUS_LABELS[key]}
+            </option>
+          ))}
+        </select>
+        <select
+          name="region"
+          aria-label="Filter wilayah"
+          defaultValue={region}
+          className="form-select"
+        >
+          <option value="ALL">Semua wilayah</option>
+          {regions.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.name}
+            </option>
+          ))}
+        </select>
+        <select
+          name="severity"
+          aria-label="Filter tingkat kerusakan"
+          defaultValue={severity}
+          className="form-select"
+        >
+          <option value="ALL">Semua tingkat</option>
+          <option value="HEAVY">Berat</option>
+          <option value="MEDIUM">Sedang</option>
+          <option value="LIGHT">Ringan</option>
+        </select>
+        <div className="flex gap-2">
+          <button type="submit" className="btn-primary">
+            Terapkan
+          </button>
+          {hasActiveFilters && (
+            <Link href="/admin/laporan" className="btn-secondary">
+              Reset
+            </Link>
           )}
         </div>
+      </form>
 
-        {result.totalPages > 1 && (
-          <div className="mt-5 flex items-center justify-between">
-            {result.page > 1 ? (
-              <Link
-                href={buildQueryHref({
-                  status,
-                  region,
-                  severity,
-                  q: query,
-                  page: result.page - 1,
-                })}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700"
-              >
-                ← Sebelumnya
-              </Link>
-            ) : (
-              <span />
-            )}
-            {result.page < result.totalPages && (
-              <Link
-                href={buildQueryHref({
-                  status,
-                  region,
-                  severity,
-                  q: query,
-                  page: result.page + 1,
-                })}
-                className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700"
-              >
-                Berikutnya →
-              </Link>
+      <p className="tabular-nums mt-4 text-xs font-semibold text-[#475569]">
+        Menampilkan {result.items.length} dari {result.totalFiltered} laporan
+        {hasActiveFilters ? ` (total keseluruhan: ${result.totalAll})` : ""}, halaman {result.page}{" "}
+        dari {result.totalPages}.
+      </p>
+
+      <div className="report-list mt-3">
+        {result.items.length > 0 ? (
+          result.items.map((report) => (
+            <Link
+              key={report.id}
+              href={`/admin/laporan/${report.id}`}
+              className="report-row-card"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="mono-data text-xs font-semibold text-[#475569]">
+                    #{report.id.slice(0, 8)}
+                  </span>
+                  <SeverityBadge severity={report.severity} />
+                  <span className="tabular-nums text-xs text-[#475569]">
+                    {new Date(report.createdAt).toLocaleDateString("id-ID")}
+                  </span>
+                </div>
+                <p className="m-0 mt-1.5 text-base font-bold text-[#0e223d]">
+                  {report.streetReference}
+                </p>
+                <p className="m-0 mt-1 text-sm text-[#475569]">
+                  {report.regionName || "Wilayah belum dipetakan"}
+                </p>
+              </div>
+              <StatusBadge status={report.status} />
+            </Link>
+          ))
+        ) : (
+          <div className="civic-card text-center">
+            <p className="m-0 text-base font-bold text-[#0e223d]">
+              {hasActiveFilters
+                ? "Tidak ada laporan yang cocok dengan filter"
+                : "Belum ada laporan yang masuk"}
+            </p>
+            <p className="m-0 mt-2 text-sm text-[#475569]">
+              {hasActiveFilters
+                ? "Ubah kata kunci pencarian atau setel ulang filter untuk melihat semua laporan."
+                : "Laporan warga akan muncul di sini segera setelah dikirim."}
+            </p>
+            {hasActiveFilters && (
+              <div className="mt-4">
+                <Link href="/admin/laporan" className="btn-secondary">
+                  Reset filter
+                </Link>
+              </div>
             )}
           </div>
         )}
-      </section>
-    </main>
+      </div>
+
+      {result.totalPages > 1 && (
+        <nav className="mt-5 flex items-center justify-between gap-3" aria-label="Navigasi halaman">
+          {result.page > 1 ? (
+            <Link
+              href={buildQueryHref({
+                status,
+                region,
+                severity,
+                q: query,
+                page: result.page - 1,
+              })}
+              className="btn-secondary"
+            >
+              Halaman sebelumnya
+            </Link>
+          ) : (
+            <span />
+          )}
+          {result.page < result.totalPages && (
+            <Link
+              href={buildQueryHref({
+                status,
+                region,
+                severity,
+                q: query,
+                page: result.page + 1,
+              })}
+              className="btn-secondary"
+            >
+              Halaman berikutnya
+            </Link>
+          )}
+        </nav>
+      )}
+    </AdminShell>
   );
 }

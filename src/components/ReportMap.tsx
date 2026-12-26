@@ -7,7 +7,7 @@ import L from "leaflet";
 
 const pin = L.divIcon({
   className: "",
-  html: '<div style="width:28px;height:28px;border:4px solid white;border-radius:50%;background:#1d4ed8;box-shadow:0 4px 12px rgba(15,23,42,.35)"></div>',
+  html: '<div style="width:28px;height:28px;border:3px solid #ffffff;border-radius:50%;background:#0e223d;box-shadow:0 4px 12px rgba(14,34,61,.4)"></div>',
   iconSize: [28, 28],
   iconAnchor: [14, 14],
 });
@@ -31,7 +31,10 @@ function MapRecenter({
   const map = useMap();
   useEffect(() => {
     if (recenterVersion > 0) {
-      map.setView(position, Math.max(map.getZoom(), 16), { animate: true });
+      const reducedMotion =
+        typeof window !== "undefined" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      map.setView(position, Math.max(map.getZoom(), 16), { animate: !reducedMotion });
     }
   }, [map, position, recenterVersion]);
   return null;
@@ -71,7 +74,7 @@ export default function ReportMap({
   function useCurrentLocation() {
     if (readOnly) return;
     if (!navigator.geolocation) {
-      setLocationError("Perangkat tidak mendukung lokasi.");
+      setLocationError("Perangkat tidak mendukung pencarian lokasi otomatis.");
       return;
     }
     setLocating(true);
@@ -83,7 +86,7 @@ export default function ReportMap({
         setLocating(false);
       },
       () => {
-        setLocationError("Lokasi ditolak atau tidak tersedia. Klik atau geser pin manual pada peta.");
+        setLocationError("Lokasi ditolak atau tidak tersedia. Klik atau geser pin pada peta.");
         setLocating(false);
       },
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 },
@@ -99,7 +102,7 @@ export default function ReportMap({
         zoom={readOnly ? 16 : 13}
         scrollWheelZoom
         className="h-full w-full"
-        aria-label="Peta pilih lokasi laporan"
+        aria-label="Peta lokasi kerusakan jalan"
       >
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
@@ -119,24 +122,27 @@ export default function ReportMap({
         <button
           type="button"
           onClick={useCurrentLocation}
-          className="absolute bottom-3 left-1/2 z-[1000] -translate-x-1/2 whitespace-nowrap rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-[#183a73] shadow-md"
+          className="absolute bottom-3 left-1/2 z-[1000] min-h-[44px] -translate-x-1/2 whitespace-nowrap rounded-md border border-[#7a8ba0] bg-white px-4 py-2 text-sm font-bold text-[#0e223d] shadow-md hover:bg-[#eceae2]"
         >
-          {locating ? "Mencari lokasi..." : "Gunakan lokasi saya"}
+          {locating ? "Mencari lokasi…" : "Gunakan lokasi saya"}
         </button>
       )}
-      <span className="pointer-events-none absolute bottom-3 left-3 z-[1000] hidden rounded bg-white/90 px-2 py-1 text-[11px] font-semibold text-slate-600 shadow-sm sm:inline-block">
+      <span className="mono-data pointer-events-none absolute bottom-3 left-3 z-[1000] hidden rounded border border-[#d6d3c8] bg-white/95 px-2 py-1 text-[11px] font-semibold text-[#334155] sm:inline-block">
         {position[0].toFixed(5)}, {position[1].toFixed(5)}
       </span>
       <a
         href={`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${position[0]},${position[1]}&heading=0&pitch=0&fov=90`}
         target="_blank"
         rel="noreferrer"
-        className="absolute right-3 top-3 z-[1000] rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-[#183a73] shadow-md"
+        className="absolute right-3 top-3 z-[1000] inline-flex min-h-[44px] items-center rounded-md border border-[#7a8ba0] bg-white px-3 py-2 text-xs font-bold text-[#0e223d] shadow-md hover:bg-[#eceae2]"
       >
         Buka Street View
       </a>
       {locationError && (
-        <p role="alert" className="absolute left-3 right-3 top-3 z-[1000] rounded-lg bg-white px-3 py-2 text-xs font-semibold text-red-700 shadow-md">
+        <p
+          role="alert"
+          className="absolute left-3 right-3 top-16 z-[1000] rounded-md border border-[#fca5a5] bg-[#fef2f2] px-3 py-2 text-xs font-semibold text-[#991b1b] shadow-sm"
+        >
           {locationError}
         </p>
       )}

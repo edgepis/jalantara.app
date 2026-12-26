@@ -86,10 +86,10 @@ export default function ReportSubmissionForm({ regions, report, existingMedia = 
     try {
       const uploadedKeys: string[] = [];
       for (const [index, rawFile] of files.entries()) {
-        setUploadProgress(`Memproses foto ${index + 1} dari ${files.length}...`);
+        setUploadProgress(`Memproses foto ${index + 1} dari ${files.length}…`);
         const file = await prepareImageForUpload(rawFile);
 
-        setUploadProgress(`Menyiapkan foto ${index + 1} dari ${files.length}...`);
+        setUploadProgress(`Menyiapkan foto ${index + 1} dari ${files.length}…`);
         const signedResponse = await uploadWithTimeout(
           fetch("/api/media/upload-url", {
             method: "POST",
@@ -102,7 +102,7 @@ export default function ReportSubmissionForm({ regions, report, existingMedia = 
         const signed = (await signedResponse.json()) as SignedUpload & { error?: string };
         if (!signedResponse.ok) throw new Error(signed.error || "URL unggah foto tidak dapat dibuat.");
 
-        setUploadProgress(`Mengunggah foto ${index + 1} dari ${files.length}...`);
+        setUploadProgress(`Mengunggah foto ${index + 1} dari ${files.length}…`);
         const uploadOperation = supabase!.storage
           .from(signed.bucket)
           .uploadToSignedUrl(signed.objectKey, signed.token, file, {
@@ -118,7 +118,7 @@ export default function ReportSubmissionForm({ regions, report, existingMedia = 
         uploadedKeys.push(signed.objectKey);
       }
 
-      setUploadProgress("Menyimpan laporan...");
+      setUploadProgress("Menyimpan laporan…");
       const mediaObjectKeys = [...keptMedia.map((item) => item.objectKey), ...uploadedKeys];
       const saveResponse = await uploadWithTimeout(
         fetch("/api/reports", {
@@ -154,12 +154,12 @@ export default function ReportSubmissionForm({ regions, report, existingMedia = 
 
   return (
     <form onSubmit={submit} className="report-form-layout">
-      <div className="report-form-card report-form-location">
-        <div className="form-card-heading">
-          <span>1</span>
+      <section className="civic-card">
+        <div className="form-step-head">
+          <span className="form-step-num mono-data">1</span>
           <div>
             <h2>Lokasi kerusakan</h2>
-            <p>Geser pin pada peta atau gunakan lokasi perangkat.</p>
+            <p>Klik atau geser pin di peta, atau pakai lokasi GPS perangkat Anda.</p>
           </div>
         </div>
         <div className="location-map">
@@ -189,34 +189,37 @@ export default function ReportSubmissionForm({ regions, report, existingMedia = 
           <span>Nama jalan atau patokan</span>
           <input
             name="streetReference"
+            type="text"
+            autoComplete="off"
             defaultValue={report?.streetReference}
             required
             minLength={REPORT_LIMITS.streetReferenceMin}
             maxLength={REPORT_LIMITS.streetReferenceMax}
             className="form-input"
-            placeholder="Contoh: depan Balai Kota"
+            placeholder="Contoh: Jalan A. Yani KM 34 depan Balai Kota…"
           />
         </label>
-      </div>
+      </section>
 
-      <div className="report-form-card report-form-details">
-        <div className="form-card-heading">
-          <span>2</span>
+      <section className="civic-card">
+        <div className="form-step-head">
+          <span className="form-step-num mono-data">2</span>
           <div>
-            <h2>Detail laporan</h2>
-            <p>Bantu petugas memahami kerusakan dengan jelas.</p>
+            <h2>Detail dan bukti foto</h2>
+            <p>Jelaskan kondisi jalan agar petugas dapat menilai prioritas penanganan.</p>
           </div>
         </div>
         <label className="form-field">
           <span>Deskripsi singkat</span>
           <textarea
             name="description"
+            autoComplete="off"
             defaultValue={report?.description}
             required
             minLength={REPORT_LIMITS.descriptionMin}
             maxLength={REPORT_LIMITS.descriptionMax}
             className="form-textarea"
-            placeholder="Jelaskan kondisi kerusakan"
+            placeholder="Contoh: Lubang sedalam 15 cm di jalur kiri arah Banjarbaru…"
           />
         </label>
         <fieldset className="severity-fieldset">
@@ -235,28 +238,30 @@ export default function ReportSubmissionForm({ regions, report, existingMedia = 
                       : level === "Sedang"
                   }
                   required
-                />{" "}
-                {level}
+                />
+                <span>{level}</span>
               </label>
             ))}
           </div>
         </fieldset>
 
         {keptMedia.length > 0 && (
-          <div className="form-field">
-            <span>Foto tersimpan ({keptMedia.length}/{MAX_REPORT_IMAGES})</span>
+          <div className="form-field mt-5">
+            <span>
+              Foto tersimpan ({keptMedia.length}/{MAX_REPORT_IMAGES})
+            </span>
             <div className="flex flex-wrap gap-2">
               {keptMedia.map((item, index) => (
                 <div
                   key={item.objectKey}
-                  className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold"
+                  className="flex items-center gap-2 rounded-md border border-[#d6d3c8] bg-[#f5f4ef] px-3 py-1.5 text-sm font-semibold"
                 >
                   {item.url ? (
                     <a
                       href={item.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-blue-700 underline"
+                      className="text-[#144587] underline"
                     >
                       Foto tersimpan {index + 1}
                     </a>
@@ -266,7 +271,7 @@ export default function ReportSubmissionForm({ regions, report, existingMedia = 
                   <button
                     type="button"
                     onClick={() => removeExistingPhoto(item.objectKey)}
-                    className="rounded border border-red-200 bg-white px-2 py-0.5 text-red-700"
+                    className="btn-danger-outline min-h-[36px] px-2.5 py-1 text-xs"
                   >
                     Hapus
                   </button>
@@ -276,14 +281,14 @@ export default function ReportSubmissionForm({ regions, report, existingMedia = 
           </div>
         )}
 
-        <label className="form-field photo-field">
+        <label className="form-field mt-5">
           <span>{report ? "Tambah atau ganti foto kerusakan" : "Foto kerusakan"}</span>
-          <span className="photo-help">
+          <span className="form-help">
             {report
               ? remainingSlots > 0
-                ? `Bisa menambah hingga ${remainingSlots} foto baru (JPG/PNG/WebP, maks. 5 MB). Kosongkan jika tetap memakai foto tersimpan.`
+                ? `Bisa menambah hingga ${remainingSlots} foto baru (JPG, PNG, WebP, maks. 5 MB). Kosongkan jika tetap memakai foto tersimpan.`
                 : "Batas 3 foto tercapai. Hapus salah satu foto tersimpan jika ingin mengunggah foto baru."
-              : "1–3 foto, JPG/PNG/WebP, maks. 5 MB per foto"}
+              : "1 sampai 3 foto (JPG, PNG, WebP, maks. 5 MB per foto). Foto besar dikompres otomatis."}
           </span>
           <input
             name="photos"
@@ -292,28 +297,29 @@ export default function ReportSubmissionForm({ regions, report, existingMedia = 
             multiple
             required={keptMedia.length === 0}
             disabled={remainingSlots === 0}
+            className="photo-input-control"
           />
         </label>
-      </div>
+      </section>
 
       <div className="report-form-actions">
         {error && (
-          <p role="alert" className="error-message">
+          <p role="alert" className="alert-error m-0 mr-auto">
             {error}
           </p>
         )}
         {regions.length === 0 && (
-          <p role="alert" className="error-message">
-            Admin perlu menyiapkan wilayah sebelum laporan dapat dibuat.
+          <p role="alert" className="alert-error m-0 mr-auto">
+            Admin perlu menyiapkan wilayah aktif sebelum laporan dapat dibuat.
           </p>
         )}
         {pending && uploadProgress && (
-          <p role="status" className="error-message" style={{ background: "#eef3fb", color: "#183a73" }}>
+          <p role="status" aria-live="polite" className="alert-info m-0 mr-auto">
             {uploadProgress}
           </p>
         )}
-        <button disabled={pending || regions.length === 0} type="submit" className="primary-action">
-          {pending ? "Mengunggah dan mengirim..." : report ? "Simpan perubahan" : "Kirim laporan"}
+        <button disabled={pending || regions.length === 0} type="submit" className="btn-primary">
+          {pending ? "Mengunggah dan mengirim…" : report ? "Simpan perubahan" : "Kirim laporan"}
         </button>
       </div>
     </form>

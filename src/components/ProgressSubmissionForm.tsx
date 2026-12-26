@@ -13,6 +13,7 @@ import {
   type ProgressStatus,
   type ReportStatus,
 } from "@/lib/report-rules";
+import { StatusBadge } from "@/components/StatusBadge";
 
 type Props = {
   reportId: string;
@@ -93,10 +94,10 @@ export default function ProgressSubmissionForm({
     setPending(true);
     try {
       const upload = async (rawFile: File, label: string) => {
-        setProgressText(`Memproses ${label}...`);
+        setProgressText(`Memproses ${label}…`);
         const file = await prepareImageForUpload(rawFile);
 
-        setProgressText(`Menyiapkan ${label}...`);
+        setProgressText(`Menyiapkan ${label}…`);
         const response = await operationWithTimeout(
           fetch("/api/media/upload-url", {
             method: "POST",
@@ -114,7 +115,7 @@ export default function ProgressSubmissionForm({
         const signed = (await response.json()) as SignedUpload & { error?: string };
         if (!response.ok) throw new Error(signed.error || "URL unggah foto tidak dapat dibuat.");
 
-        setProgressText(`Mengunggah ${label}...`);
+        setProgressText(`Mengunggah ${label}…`);
         const uploadOperation = supabase!.storage
           .from(signed.bucket)
           .uploadToSignedUrl(signed.objectKey, signed.token, file, {
@@ -133,7 +134,7 @@ export default function ProgressSubmissionForm({
       const beforeObjectKey = before ? await upload(before, "foto sebelum") : "";
       const afterObjectKey = after ? await upload(after, "foto sesudah") : "";
 
-      setProgressText("Menyimpan progres...");
+      setProgressText("Menyimpan progres…");
       const saveResponse = await operationWithTimeout(
         fetch(`/api/admin/reports/${reportId}/progress`, {
           method: "POST",
@@ -168,22 +169,22 @@ export default function ProgressSubmissionForm({
   }
 
   return (
-    <form
-      onSubmit={submit}
-      className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 md:p-7"
-    >
-      <h1 className="text-2xl font-bold">Perbarui progres</h1>
-      <p className="mt-1 text-sm text-slate-500">
-        Status saat ini: <strong>{REPORT_STATUS_LABELS[currentStatus]}</strong>
+    <form onSubmit={submit} className="civic-card">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="page-title m-0">Perbarui progres perbaikan</h1>
+        <StatusBadge status={currentStatus} />
+      </div>
+      <p className="page-subtitle">
+        Catat tahapan pekerjaan lapangan dan unggah bukti foto yang diperlukan.
       </p>
 
-      <label className="mt-6 block text-sm font-semibold">
-        Status berikutnya
+      <label className="form-field mt-6">
+        <span>Status berikutnya</span>
         <select
           name="status"
           value={status}
           onChange={(event) => setStatus(event.target.value as ProgressStatus)}
-          className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3"
+          className="form-select"
         >
           {allowedStatuses.map((item) => (
             <option key={item} value={item}>
@@ -193,71 +194,70 @@ export default function ProgressSubmissionForm({
         </select>
       </label>
 
-      <label className="mt-4 block text-sm font-semibold">
-        Jadwal{requiresSchedule ? " (wajib)" : " (opsional)"}
+      <label className="form-field mt-4">
+        <span>Jadwal perbaikan{requiresSchedule ? " (wajib)" : " (opsional)"}</span>
         <input
           name="scheduleAt"
           type="datetime-local"
           required={requiresSchedule}
-          className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-3"
+          className="form-input"
         />
       </label>
 
-      <label className="mt-4 block text-sm font-semibold">
-        Catatan
+      <label className="form-field mt-4">
+        <span>Catatan kegiatan</span>
         <textarea
           name="note"
           maxLength={REPORT_LIMITS.noteMax}
-          className="mt-2 min-h-28 w-full rounded-lg border border-slate-300 px-3 py-3"
-          placeholder="Catatan kegiatan atau kendala"
+          className="form-textarea"
+          placeholder="Contoh: Tim aspal mulai penambalan lubang sisi kiri…"
         />
       </label>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <label className="block text-sm font-semibold">
-          Foto sebelum{requiresBefore ? " (wajib)" : " (opsional)"}
+      <div className="mt-5 grid gap-4 sm:grid-cols-2">
+        <label className="form-field">
+          <span>Foto sebelum{requiresBefore ? " (wajib)" : " (opsional)"}</span>
           <input
             name="beforePhoto"
             type="file"
             accept="image/jpeg,image/png,image/webp"
             required={requiresBefore}
-            className="mt-2 block w-full rounded-lg border border-slate-300 p-2 text-sm"
+            className="photo-input-control"
           />
           {hasExistingBeforePhoto && (
-            <span className="mt-1 block text-xs font-normal text-emerald-700">
-              Foto sebelum sudah tersimpan dari progres sebelumnya. Unggah lagi hanya jika ingin mengganti.
+            <span className="form-help text-[#065f46]">
+              Foto sebelum sudah tersimpan dari progres sebelumnya. Unggah lagi hanya jika ingin
+              mengganti.
             </span>
           )}
         </label>
-        <label className="block text-sm font-semibold">
-          Foto sesudah{requiresAfter ? " (wajib)" : " (opsional)"}
+        <label className="form-field">
+          <span>Foto sesudah{requiresAfter ? " (wajib)" : " (opsional)"}</span>
           <input
             name="afterPhoto"
             type="file"
             accept="image/jpeg,image/png,image/webp"
             required={requiresAfter}
-            className="mt-2 block w-full rounded-lg border border-slate-300 p-2 text-sm"
+            className="photo-input-control"
           />
         </label>
       </div>
-      <p className="mt-2 text-xs text-slate-500">Format JPG/PNG/WebP, maksimal 5 MB per foto.</p>
+      <p className="form-help mt-2">
+        Format JPG, PNG, atau WebP, maks. 5 MB per foto. Foto besar dikompres otomatis.
+      </p>
 
       {error && (
-        <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p role="alert" className="alert-error mt-4">
           {error}
         </p>
       )}
       {pending && progressText && (
-        <p role="status" className="mt-4 rounded-lg bg-blue-50 px-3 py-2 text-sm text-blue-800">
+        <p role="status" aria-live="polite" className="alert-info mt-4">
           {progressText}
         </p>
       )}
-      <button
-        disabled={pending}
-        type="submit"
-        className="mt-6 w-full rounded-lg bg-blue-700 px-4 py-3 font-semibold text-white disabled:opacity-50"
-      >
-        {pending ? "Mengunggah dan menyimpan..." : "Simpan progres"}
+      <button disabled={pending} type="submit" className="btn-primary mt-6 w-full">
+        {pending ? "Mengunggah dan menyimpan…" : "Simpan progres perbaikan"}
       </button>
     </form>
   );

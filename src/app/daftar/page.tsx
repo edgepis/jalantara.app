@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth";
@@ -6,6 +7,10 @@ import BackButton from "@/components/BackButton";
 
 export const instant = false;
 
+export const metadata: Metadata = {
+  title: "Daftar Akun Warga",
+};
+
 export default async function RegisterPage() {
   const session = await getSession();
   if (session) {
@@ -13,15 +18,17 @@ export default async function RegisterPage() {
   }
 
   return (
-    <main className="auth-page">
+    <main id="main-content" tabIndex={-1} className="auth-page">
       <div className="auth-card">
-        <BackButton href="/" label="← Kembali ke peta" className="report-page-back" />
+        <BackButton href="/" label="Kembali ke beranda" className="back-link" />
         <h1>Daftar akun warga</h1>
-        <p>Buat akun untuk menyimpan dan memantau laporan jalan Anda.</p>
+        <p className="auth-card-subtitle">
+          Buat akun untuk menyimpan laporan, mengunggah foto bukti, dan melihat perkembangan perbaikan.
+        </p>
         <AuthForm mode="register" />
-        <p className="mt-5 text-center text-sm text-slate-600">
+        <p className="mt-5 text-center text-sm text-[#475569]">
           Sudah punya akun?{" "}
-          <Link href="/masuk" className="font-semibold text-blue-700">
+          <Link href="/masuk" className="font-bold text-[#144587] underline">
             Masuk
           </Link>
         </p>

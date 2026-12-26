@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import ReportSubmissionForm from "@/components/ReportSubmissionForm";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
@@ -7,6 +8,10 @@ import BackButton from "@/components/BackButton";
 
 export const instant = false;
 
+export const metadata: Metadata = {
+  title: "Buat Laporan Baru",
+};
+
 export default async function NewReportPage() {
   const session = await getSession();
   if (!session) redirect("/masuk");
@@ -14,14 +19,19 @@ export default async function NewReportPage() {
   const regions = await listRegions();
 
   return (
-    <main className="report-page">
+    <>
       <AppHeader />
-      <div className="report-page-inner">
-        <BackButton href="/" label="← Kembali ke peta" className="report-page-back" />
-        <h1>Buat laporan jalan rusak</h1>
-        <p>Lengkapi foto, lokasi, dan tingkat kerusakan agar laporan mudah ditindaklanjuti.</p>
-        <ReportSubmissionForm regions={regions} />
-      </div>
-    </main>
+      <main id="main-content" tabIndex={-1} className="page-shell">
+        <div className="page-container">
+          <BackButton href="/" label="Kembali ke peta publik" className="back-link" />
+          <h1 className="page-title">Buat laporan jalan rusak</h1>
+          <p className="page-subtitle">
+            Lengkapi titik lokasi, patokan jalan, tingkat kerusakan, dan foto bukti agar laporan
+            mudah diverifikasi petugas.
+          </p>
+          <ReportSubmissionForm regions={regions} />
+        </div>
+      </main>
+    </>
   );
 }

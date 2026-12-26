@@ -1,11 +1,17 @@
+import type { Metadata } from "next";
 import { getSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { getProgressUpdates, getReport } from "@/lib/firestore-data";
 import { getAllowedNextProgressStatuses } from "@/lib/report-rules";
+import AdminShell from "@/components/AdminShell";
 import ProgressSubmissionForm from "@/components/ProgressSubmissionForm";
 import BackButton from "@/components/BackButton";
 
 export const instant = false;
+
+export const metadata: Metadata = {
+  title: "Perbarui Progres Perbaikan",
+};
 
 export function generateStaticParams() {
   return [{ reportId: "00000000-0000-4000-8000-000000000001" }];
@@ -31,14 +37,14 @@ export default async function ProgressPage({
   const hasExistingBeforePhoto = updates.some((item) => Boolean(item.beforeObjectKey));
 
   return (
-    <main className="min-h-screen bg-slate-100 px-5 py-8">
+    <AdminShell active="queue">
       <div className="mx-auto max-w-3xl">
         <BackButton
           href={`/admin/laporan/${reportId}`}
-          label="← Kembali ke tinjauan"
-          className="text-sm font-semibold text-blue-700 border-0 bg-transparent p-0 cursor-pointer"
+          label="Kembali ke tinjauan laporan"
+          className="back-link"
         />
-        <div className="mt-5">
+        <div className="mt-4">
           <ProgressSubmissionForm
             reportId={reportId}
             currentStatus={report.status}
@@ -46,6 +52,6 @@ export default async function ProgressPage({
           />
         </div>
       </div>
-    </main>
+    </AdminShell>
   );
 }

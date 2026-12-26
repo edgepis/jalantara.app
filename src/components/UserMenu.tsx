@@ -18,6 +18,7 @@ export default function UserMenu() {
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     let active = true;
@@ -35,11 +36,17 @@ export default function UserMenu() {
   }, []);
 
   useEffect(() => {
+    if (!open) return;
     function closeOutside(event: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) setOpen(false);
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
     }
     function closeEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        triggerRef.current?.focus();
+      }
     }
     document.addEventListener("mousedown", closeOutside);
     document.addEventListener("keydown", closeEscape);
@@ -47,7 +54,7 @@ export default function UserMenu() {
       document.removeEventListener("mousedown", closeOutside);
       document.removeEventListener("keydown", closeEscape);
     };
-  }, []);
+  }, [open]);
 
   async function logout() {
     setOpen(false);
@@ -61,9 +68,21 @@ export default function UserMenu() {
     router.refresh();
   }
 
-  if (!session) return <span className="header-login header-login-loading" aria-label="Memeriksa sesi" />;
+  if (!session) {
+    return (
+      <span
+        className="header-login header-login-loading"
+        role="status"
+        aria-label="Memeriksa sesi"
+      />
+    );
+  }
   if (!session.authenticated) {
-    return <Link href="/masuk" className="header-login">Masuk</Link>;
+    return (
+      <Link href="/masuk" className="header-login">
+        Masuk
+      </Link>
+    );
   }
 
   const label = session.name?.trim() || session.email?.trim() || "Pengguna";
@@ -73,29 +92,56 @@ export default function UserMenu() {
   return (
     <div className="user-menu" ref={menuRef}>
       <button
+        ref={triggerRef}
         type="button"
         className="user-menu-trigger"
         aria-expanded={open}
-        aria-haspopup="menu"
+        aria-controls="user-account-popover"
+        aria-label={`Menu akun ${label}`}
         onClick={() => setOpen((current) => !current)}
       >
-        <span className="user-avatar" aria-hidden="true">{initial}</span>
+        <span className="user-avatar" aria-hidden="true">
+          {initial}
+        </span>
         <span className="user-menu-name">
-          <small>Akun</small>
+          <small>{session.role === "ADMIN" ? "Petugas" : "Warga"}</small>
           <strong>{label}</strong>
         </span>
-        <span className="user-menu-chevron" aria-hidden="true">⌄</span>
+        <svg viewBox="0 0 16 16" fill="none" className="user-menu-chevron" aria-hidden="true">
+          <path d="M4 6l4 4 4-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
       </button>
       {open && (
-        <div className="user-menu-popover" role="menu">
+        <div id="user-account-popover" className="user-menu-popover">
           <div className="user-menu-summary">
             <strong>{label}</strong>
             {session.email && <span>{session.email}</span>}
           </div>
-          <Link href={dashboardHref} role="menuitem" className="user-menu-link">
-            {session.role === "ADMIN" ? "Dashboard petugas" : "Laporan saya"}
+          <Link
+            href={dashboardHref}
+            onClick={() => setOpen(false)}
+            className="user-menu-link"
+          >
+            {session.role === "ADMIN" ? "Antrean petugas" : "Laporan saya"}
           </Link>
-          <button type="button" role="menuitem" onClick={logout} className="user-menu-logout">
+          {session.role === "ADMIN" ? (
+            <Link
+              href="/admin/rekap"
+              onClick={() => setOpen(false)}
+              className="user-menu-link"
+            >
+              Rekap wilayah
+            </Link>
+          ) : (
+            <Link
+              href="/laporan/baru"
+              onClick={() => setOpen(false)}
+              className="user-menu-link"
+            >
+              Buat laporan baru
+            </Link>
+          )}
+          <button type="button" onClick={() => void logout()} className="user-menu-logout">
             Keluar
           </button>
         </div>

@@ -6,8 +6,8 @@ import type { ComponentProps } from "react";
 const ReportMap = dynamic(() => import("@/components/ReportMap"), {
   ssr: false,
   loading: () => (
-    <div className="grid h-56 place-items-center rounded-xl border border-slate-300 bg-slate-50 text-sm text-slate-500">
-      Memuat peta OpenStreetMap...
+    <div className="grid h-full min-h-56 place-items-center bg-[#eceae2] text-sm text-[#475569]">
+      Memuat peta OpenStreetMap…
     </div>
   ),
 });
