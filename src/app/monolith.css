@@ -418,3 +418,62 @@
   .mono-btn-amber, .mono-btn-ghost { min-height: 42px; }
   .journey-stops button { height: 30px; }
 }
+
+.mono-map-section .landing-map-loading { min-height: 120px; }
+.map-unavailable {
+  border-top: 1px solid #1233;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-top: 25px;
+}
+.map-unavailable button, .ba-caption-row button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid #14332e42;
+  border-radius: 24px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.map-unavailable button:hover, .ba-caption-row button[aria-pressed="true"] {
+  background: var(--pine);
+  color: white;
+}
+.ba-caption-row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.mono-map-section .public-map-shell { border-radius: 18px; overflow: hidden; isolation: isolate; }
+.mono-map-section .public-map-canvas { display: flex; flex-direction: column; }
+.mono-map-section .public-leaflet { flex: 1; min-height: 360px; }
+.mono-map-section .public-map-legend {
+  position: static;
+  width: 100%;
+  max-width: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.mono-map-section .public-map-legend-grid { display: flex; flex-wrap: wrap; }
+.mono-map-section .public-map-legend-head { display: none; }
+.mono-map-section .public-map-sidebar { min-width: 0; gap: 14px; }
+.mono-map-section .form-field { min-width: 0; }
+.report-results { max-height: 285px; overflow-y: auto; }
+.report-results li { border-top: 1px solid #1232; padding: 10px 8px; }
+.report-results li.is-selected { background: #fff4c5; }
+.report-results button { display: grid; justify-items: start; gap: 5px; text-align: left; width: 100%; overflow-wrap: anywhere; }
+.report-results a, .report-empty a, .report-empty button, .show-results {
+  display: inline-block;
+  padding: 8px 0;
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.mono-map-section .report-results :focus-visible { outline-offset: -2px; }
+@media(max-width: 680px) {
+  .ba-caption-row { gap: 5px; }
+  .ba-caption-row button { padding: 0 10px; font-size: 13px; }
+  .mono-map-section .public-map-canvas { height: auto; }
+  .mono-map-section .public-leaflet { height: 50svh; min-height: 330px; flex: auto; }
+  .mono-map-section .report-results { max-height: 195px; }
+}

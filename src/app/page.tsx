@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { listPublicReports, listRegions } from "@/lib/firestore-data";
 import MonolithHeader from "@/components/monolith/MonolithHeader";
 import MonolithLandingShell from "@/components/monolith/MonolithLandingShell";
-import PublicMapLoader from "@/components/PublicMapLoader";
+import PublicMapLoader, { RetryPublicMap } from "@/components/PublicMapLoader";
 
 export const instant = false;
 
@@ -47,8 +47,9 @@ async function PublicMapSection() {
 
   if (!loaded) {
     return (
-      <div className="landing-map-loading" role="status" aria-live="polite">
-        Data peta publik sedang tidak tersedia sementara. Muat ulang halaman beberapa saat lagi.
+      <div className="map-unavailable">
+        <p role="status">Data laporan belum bisa dimuat.</p>
+        <RetryPublicMap />
       </div>
     );
   }
