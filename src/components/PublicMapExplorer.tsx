@@ -1,9 +1,10 @@
 "use client";
 
 import "leaflet/dist/leaflet.css";
+import { useLandingAccount } from "./monolith/LandingSession";
 import Link from "next/link";
 import L from "leaflet";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MapContainer, Marker, Popup, TileLayer } from "react-leaflet";
 import {
   PUBLIC_REPORT_STATUSES,
@@ -27,14 +28,25 @@ export type PublicReportPoint = {
   hasAfterPhoto: boolean;
 };
 
-function reportIcon(status: ReportStatus) {
+function reportIcon(status: ReportStatus, selected: boolean) {
   const color = STATUS_PIN_COLORS[status] || "#475569";
+  const border = selected ? "#ffcd30" : "#ffffff";
   return L.divIcon({
     className: "",
-    html: `<div style="width:28px;height:28px;border:3px solid #ffffff;border-radius:50%;background:${color};box-shadow:0 4px 10px rgba(14,34,61,.35)"></div>`,
+    html: `<div style="width:28px;height:28px;border:3px solid ${border};border-radius:50%;background:${color};box-shadow:0 4px 10px rgba(14,34,61,.35)"></div>`,
     iconSize: [28, 28],
     iconAnchor: [14, 14],
   });
+}
+
+function showResults(map: L.Map, reports: PublicReportPoint[]) {
+  map.closePopup();
+  if (reports.length === 0) {
+    map.setView([-3.442, 114.832], 11, { animate: false });
+    return;
+  }
+  const points = reports.map(({ latitude, longitude }) => L.latLng(latitude, longitude));
+  map.fitBounds(L.latLngBounds(points), { padding: [36, 36], maxZoom: 16, animate: false });
 }
 
 export default function PublicMapExplorer({
@@ -44,6 +56,13 @@ export default function PublicMapExplorer({
   reports: PublicReportPoint[];
   regionNames?: string[];
 }) {
+  const { actionHref, actionLabel } = useLandingAccount();
+  const [map, setMap] = useState<L.Map | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const pendingFit = useRef<IntersectionObserver | null>(null);
+  const [touchPan, setTouchPan] = useState(false);
+  const touchScreen = window.matchMedia("(any-pointer: coarse)").matches;
+  const markers = useRef(new Map<string, L.Marker>());
   const [region, setRegion] = useState("Semua wilayah");
   const [status, setStatus] = useState("Semua status");
 
@@ -67,25 +86,61 @@ export default function PublicMapExplorer({
     [region, status, reports],
   );
 
+  useEffect(() => {
+    if (!map) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || pendingFit.current !== observer) return;
+      cancelFit();
+      showResults(map, filteredReports);
+    });
+    pendingFit.current = observer;
+    observer.observe(map.getContainer());
+    map.on("dragstart zoomstart", cancelFit);
+    return () => {
+      cancelFit();
+      map.off("dragstart zoomstart", cancelFit);
+    };
+  }, [map, filteredReports]);
+
+  function cancelFit() {
+    pendingFit.current?.disconnect();
+    pendingFit.current = null;
+  }
+
+  function toggleTouchPan() {
+    if (!map) return;
+    if (touchPan) map.dragging.disable();
+    else map.dragging.enable();
+    setTouchPan(!touchPan);
+  }
+
+  function selectReport(report: PublicReportPoint) {
+    if (!map) return;
+    cancelFit();
+    setSelected(report.id);
+    map.setView([report.latitude, report.longitude], 16, { animate: false });
+    markers.current.get(report.id)?.openPopup();
+    map.getContainer().scrollIntoView({ block: "nearest" });
+  }
+
+  function resetView() {
+    cancelFit();
+    setSelected(null);
+    if (map) showResults(map, filteredReports);
+  }
+
   const activeCount = filteredReports.filter((report) => report.status !== "COMPLETED").length;
   const completedCount = filteredReports.filter((report) => report.status === "COMPLETED").length;
 
   return (
     <div className="public-map-shell">
       <aside className="public-map-sidebar" aria-label="Filter peta laporan publik">
-        <div>
-          <h3>Filter peta</h3>
-          <p className="sidebar-intro">
-            Saring laporan terverifikasi berdasarkan wilayah dan status tindak lanjut.
-          </p>
-        </div>
-
         <div className="filter-group">
           <label className="form-field">
             <span>Wilayah</span>
             <select
               value={region}
-              onChange={(event) => setRegion(event.target.value)}
+              onChange={(event) => { setRegion(event.target.value); setSelected(null); }}
               className="form-select"
             >
               {regions.map((item) => (
@@ -99,7 +154,7 @@ export default function PublicMapExplorer({
             <span>Status</span>
             <select
               value={status}
-              onChange={(event) => setStatus(event.target.value)}
+              onChange={(event) => { setStatus(event.target.value); setSelected(null); }}
               className="form-select"
             >
               <option value="Semua status">Semua status</option>
@@ -113,7 +168,7 @@ export default function PublicMapExplorer({
         </div>
 
         <div className="public-summary">
-          <p className="public-summary-title">Ringkasan hasil filter</p>
+          <p className="public-summary-title" aria-live="polite">{filteredReports.length} laporan</p>
           <dl>
             <div>
               <dt>Masih ditangani</dt>
@@ -126,36 +181,73 @@ export default function PublicMapExplorer({
           </dl>
         </div>
 
-        {filteredReports.length === 0 && (
-          <p className="alert-info" role="status">
-            {reports.length === 0
-              ? "Belum ada titik terverifikasi di peta publik."
-              : "Tidak ada titik yang cocok dengan filter wilayah dan status ini."}
-          </p>
+        {reports.length === 0 ? (
+          <div className="report-empty">
+            <p>Belum ada laporan terverifikasi.</p>
+            <Link href={actionHref}>{actionLabel}</Link>
+          </div>
+        ) : filteredReports.length === 0 ? (
+          <div className="report-empty">
+            <p>Tidak ada laporan yang cocok.</p>
+            <button type="button" onClick={() => {
+              setRegion("Semua wilayah");
+              setStatus("Semua status");
+            }}>Hapus filter</button>
+          </div>
+        ) : (
+          <>
+            <button className="show-results" type="button" onClick={resetView}>Tampilkan semua hasil</button>
+            <ul className="report-results" aria-label="Hasil pencarian laporan">
+              {filteredReports.map((report) => (
+                <li key={report.id} className={selected === report.id ? "is-selected" : ""}>
+                  <button type="button" aria-pressed={selected === report.id} onClick={() => selectReport(report)}>
+                    <strong>{report.streetReference || report.region}</strong>
+                    <StatusBadge status={report.status} />
+                  </button>
+                  <Link href={`/laporan/${report.id}`}>
+                    {report.hasAfterPhoto ? "Lihat foto hasil" : "Lihat detail"}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
         )}
-
-        <Link href="/laporan/baru" className="btn-primary w-full">
-          Laporkan kerusakan
-        </Link>
       </aside>
 
       <div className="public-map-canvas">
+        {touchScreen && (
+          <button type="button" className="map-pan" aria-pressed={touchPan} onClick={toggleTouchPan}>
+            {touchPan ? "Selesai menggeser" : "Geser peta"}
+          </button>
+        )}
         <MapContainer
-          center={[-3.442, 114.832]}
-          zoom={11}
-          scrollWheelZoom
+          ref={setMap}
+          center={[-3.44045, 114.83092]}
+          zoom={17}
+          scrollWheelZoom={false}
+          dragging={!touchScreen}
           className="public-leaflet"
           aria-label="Peta laporan jalan publik"
         >
           <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+            url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
           />
           {filteredReports.map((report) => (
             <Marker
               key={report.id}
               position={[report.latitude, report.longitude]}
-              icon={reportIcon(report.status)}
+              ref={(instance) => {
+                if (instance) markers.current.set(report.id, instance);
+                else markers.current.delete(report.id);
+              }}
+              title={report.streetReference || report.region}
+              eventHandlers={{
+                popupopen: () => setSelected(report.id),
+                popupclose: () => setSelected((current) => current === report.id ? null : current),
+              }}
+              icon={reportIcon(report.status, selected === report.id)}
+              zIndexOffset={selected === report.id ? 1000 : 0}
             >
               <Popup>
                 <div className="min-w-48 space-y-1.5">
