@@ -1,102 +1,97 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { cameraAt } from "./route";
 
-function skyDome() {
-  const material = new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    depthWrite: false,
-    vertexShader: `
-      varying vec3 direction;
-      void main() {
-        direction = position;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
-      }`,
-    fragmentShader: `
-      varying vec3 direction;
-      void main() {
-        vec3 ray = normalize(direction);
-        float height = smoothstep(-.04, .46, ray.y);
-        vec3 color = mix(vec3(.96, .89, .72), vec3(.22, .58, .94), sqrt(height));
-        float glow = max(dot(ray, normalize(vec3(.86, .34, -.45))), 0.);
-        color += vec3(.65, .39, .15) * pow(glow, 13.);
-        gl_FragColor = vec4(color, 1.);
-        #include <colorspace_fragment>
-      }`,
-  });
-  return new THREE.Mesh(new THREE.SphereGeometry(1500, 32, 16), material);
-}
-
-// Repeating gravel in world space keeps the surface detailed at eye level.
-function asphaltMaterial() {
-  const noise = new Uint8Array(256 * 256);
-  for (let i = 0; i < noise.length; i++) noise[i] = Math.random() * 255;
-  const grain = new THREE.DataTexture(noise, 256, 256, THREE.RedFormat);
-  grain.wrapS = grain.wrapT = THREE.RepeatWrapping;
-  grain.generateMipmaps = true;
-  grain.magFilter = THREE.LinearFilter;
-  grain.minFilter = THREE.LinearMipmapLinearFilter;
-  grain.needsUpdate = true;
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.grain = { value: grain };
-    shader.vertexShader = "varying vec2 ground;\n" + shader.vertexShader.replace(
-      "#include <begin_vertex>",
-      "#include <begin_vertex>\nground = (modelMatrix * vec4(position, 1.)).xz;",
-    );
-    shader.fragmentShader = "uniform sampler2D grain; varying vec2 ground;\n" + shader.fragmentShader.replace(
-      "#include <color_fragment>",
-      `#include <color_fragment>
-       float dust = texture2D(grain, ground / 6.).r;
-       float wear = texture2D(grain, ground / 115.).r;
-       diffuseColor.rgb *= .54 + dust * .67 + wear * .25;`,
-    );
-  };
-  material.addEventListener("dispose", () => grain.dispose());
-  return material;
+async function loadAsset(url: string, signal: AbortSignal) {
+  const response = await fetch(url, { signal });
+  if (!response.ok) throw new Error(`Could not load ${url}`);
+  return response.arrayBuffer();
 }
 
 export async function createCity(canvas: HTMLCanvasElement, signal: AbortSignal) {
   const context = canvas.getContext("webgl2", { antialias: true, alpha: false });
   if (!context) throw new Error("WebGL 2 unavailable");
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  const response = await fetch("/art/banjarbaru.glb", { signal });
-  if (!response.ok) throw new Error("City model unavailable");
-  const model = await loader.parseAsync(await response.arrayBuffer(), "");
-  signal.throwIfAborted();
+
+  const [geometry, skyFile] = await Promise.all([
+    loadAsset("/art/banjarbaru.glb", signal),
+    loadAsset("/art/banjarbaru-sky.hdr", signal),
+  ]);
+  const skyData = new HDRLoader().parse(skyFile);
+  const model = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(geometry, "");
+
+  const geometries = new Set<THREE.BufferGeometry>();
+  const materials = new Set<THREE.MeshStandardMaterial>();
+  const textures = new Set<THREE.Texture>();
+  model.scene.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return;
+    geometries.add(object.geometry);
+    for (const material of [object.material].flat() as THREE.MeshStandardMaterial[]) {
+      materials.add(material);
+      if (material.map) textures.add(material.map);
+      if (material.normalMap) textures.add(material.normalMap);
+    }
+    object.receiveShadow = true;
+    object.castShadow = !/^(Roads|Parkland|Antasari|Murjani)/.test(object.name);
+  });
+
+  function disposeModel() {
+    for (const geometry of geometries) geometry.dispose();
+    for (const material of materials) material.dispose();
+    const decodedImages = new Set<ImageBitmap>();
+    for (const texture of textures) {
+      if (texture.image instanceof ImageBitmap) decodedImages.add(texture.image);
+      texture.dispose();
+    }
+    for (const image of decodedImages) image.close();
+  }
+  if (signal.aborted) {
+    disposeModel();
+    signal.throwIfAborted();
+  }
 
   const renderer = new THREE.WebGLRenderer({ canvas, context });
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.03;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+  for (const texture of textures) {
+    texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+  }
+
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(57, 1, 0.17, 2000);
-  const sky = skyDome();
-  const sunlight = new THREE.DirectionalLight(0xffe6bd, 3.25);
-  sunlight.position.set(365, 282, -325);
-  sunlight.target.position.set(0, 0, -180);
+  const camera = new THREE.PerspectiveCamera(57, 1, 0.17, 1800);
+  const sky = new THREE.DataTexture(skyData.data, skyData.width, skyData.height, THREE.RGBAFormat, skyData.type);
+  sky.colorSpace = THREE.LinearSRGBColorSpace;
+  sky.mapping = THREE.EquirectangularReflectionMapping;
+  sky.minFilter = THREE.LinearFilter;
+  sky.magFilter = THREE.LinearFilter;
+  sky.flipY = true;
+  sky.needsUpdate = true;
+  scene.background = sky;
+  scene.backgroundIntensity = 1.04;
+  scene.backgroundRotation.y = 2.45;
+  scene.environment = sky;
+  scene.environmentIntensity = 0.8;
+  scene.environmentRotation.y = scene.backgroundRotation.y;
+
+  const sunlight = new THREE.DirectionalLight(0xffead1, 2.25);
+  sunlight.position.set(275, 345, 215);
+  sunlight.target.position.set(0, 0, -200);
   sunlight.castShadow = true;
   const resolution = canvas.clientWidth < 750 ? 2048 : 4096;
   sunlight.shadow.mapSize.setScalar(Math.min(resolution, renderer.capabilities.maxTextureSize));
   Object.assign(sunlight.shadow.camera, {
-    left: -335, right: 335, top: 270, bottom: -270, near: 20, far: 930,
+    left: -275, right: 275, top: 259, bottom: -259, near: 30, far: 1100,
   });
   sunlight.shadow.camera.updateProjectionMatrix();
-  sunlight.shadow.normalBias = 0.065;
+  sunlight.shadow.normalBias = 0.04;
   sunlight.shadow.bias = -0.00012;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.autoUpdate = false;
-  renderer.shadowMap.needsUpdate = true;
-  const surface = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-  const road = asphaltMaterial();
-  model.scene.traverse((mesh) => {
-    if (!(mesh instanceof THREE.Mesh)) return;
-    mesh.material.dispose();
-    mesh.material = mesh.name === "Antasari" ? road : surface;
-    mesh.receiveShadow = true;
-    mesh.castShadow = !["Roads", "Parkland", "Antasari"].includes(mesh.name);
-  });
-  scene.add(model.scene, sky, sunlight, sunlight.target, new THREE.HemisphereLight(0xcdeaff, 0xffdda6, 1.4));
-  const haze = new THREE.FogExp2(0xfff2dc, 0.00218);
+  scene.add(model.scene, sunlight, sunlight.target);
 
+  const haze = new THREE.FogExp2(0xc4d4dc, 0.00162);
   scene.fog = haze;
 
   function resize() {
@@ -105,32 +100,26 @@ export async function createCity(canvas: HTMLCanvasElement, signal: AbortSignal)
     camera.aspect = width / height;
     camera.fov = camera.aspect < 1 ? 72 : 57;
     camera.updateProjectionMatrix();
-    const resolutionScale = Math.sqrt(1800000 / (width * height));
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6, resolutionScale));
+    const resolutionScale = Math.sqrt(1700000 / (width * height));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5, resolutionScale));
     renderer.setSize(width, height, false);
   }
 
   function draw(progress: number) {
     const { position, target } = cameraAt(progress);
     if (camera.aspect < 1) {
-      // Centre the approach on the monument when the field of view is narrow.
+      // Keep the monument in the portrait crop during the opening descent.
       target.x += 63 * (1 - THREE.MathUtils.smoothstep(progress, 0, 0.12));
     }
-    // Thin the haze as the scene flattens into the public map.
-    haze.density = 0.00218 - 0.0013 * THREE.MathUtils.smoothstep(progress, 0.86, 1);
+    haze.density = 0.00162 - 0.0008 * THREE.MathUtils.smoothstep(progress, 0.86, 1);
     camera.position.copy(position);
     camera.lookAt(target);
-    sky.position.copy(position);
     renderer.render(scene, camera);
   }
 
   function dispose() {
-    scene.traverse((mesh) => {
-      if (mesh instanceof THREE.Mesh) mesh.geometry.dispose();
-    });
-    sky.material.dispose();
-    surface.dispose();
-    road.dispose();
+    disposeModel();
+    sky.dispose();
     sunlight.shadow.dispose();
     renderer.dispose();
   }
