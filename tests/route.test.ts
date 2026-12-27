@@ -28,3 +28,12 @@ test("poses are bounded and continuous, including at section boundaries", () => 
     previous = pose;
   }
 });
+
+test("the map settles north without a spin at the end", () => {
+  const heading = (progress: number) => {
+    const { position, target } = cameraAt(progress);
+    return Math.atan2(target.x - position.x, position.z - target.z) * 180 / Math.PI;
+  };
+  assert.equal(heading(1), 0);
+  assert.ok(Math.abs(heading(0.99)) < 5);
+});

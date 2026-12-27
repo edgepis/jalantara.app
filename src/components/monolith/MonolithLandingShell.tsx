@@ -1,9 +1,13 @@
+"use client";
+
+import { useLandingAccount } from "./LandingSession";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import Journey from "@/components/three/Journey";
 import BeforeAfterAsphaltSlider from "./BeforeAfterAsphaltSlider";
 
 export default function MonolithLandingShell({ mapSlot }: { mapSlot: ReactNode }) {
+  const { isAdmin, accountHref, actionHref, actionLabel } = useLandingAccount();
   return (
     <>
       <main id="main-content" tabIndex={-1} className="mono-main">
@@ -21,7 +25,7 @@ export default function MonolithLandingShell({ mapSlot }: { mapSlot: ReactNode }
           <ol className="report-steps">
             <li><h3>Foto dari tempat aman</h3><p>Siapkan 1–3 foto kerusakan. Hindari wajah orang dan pelat kendaraan.</p></li>
             <li><h3>Tandai lokasi</h3><p>Masuk, pilih titik di peta, lalu isi patokan, tingkat kerusakan, dan deskripsi. Lampirkan foto sebelum mengirim.</p></li>
-            <li><h3>Pantau respons petugas</h3><p>Buka <Link href="/akun/laporan">Laporan saya</Link> untuk melihat hasil verifikasi, jadwal, atau alasan penolakan.</p></li>
+            <li><h3>Pantau respons petugas</h3><p>Buka <Link href={accountHref}>{isAdmin ? "Antrean" : "Laporan saya"}</Link> untuk melihat hasil verifikasi, jadwal, atau alasan penolakan.</p></li>
           </ol>
         </section>
         <section className="mono-container section-pad mono-proof-section" id="bukti" aria-labelledby="proof-heading">
@@ -35,10 +39,10 @@ export default function MonolithLandingShell({ mapSlot }: { mapSlot: ReactNode }
         <section className="mono-closing" aria-labelledby="closing-heading">
           <div className="mono-container">
             <div>
-              <h2 id="closing-heading">Sudah punya foto jalannya?</h2>
+              <h2 id="closing-heading">{isAdmin ? "Tinjau laporan warga" : "Sudah punya foto jalannya?"}</h2>
               <p>Identitas dan foto awal pelapor bersifat privat.</p>
             </div>
-            <Link href="/laporan/baru" className="mono-btn-amber">Buat laporan <span aria-hidden="true">→</span></Link>
+            <Link href={actionHref} className="mono-btn-amber">{actionLabel} <span aria-hidden="true">→</span></Link>
           </div>
         </section>
       </main>

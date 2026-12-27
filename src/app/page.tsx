@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { listPublicReports, listRegions } from "@/lib/firestore-data";
+import { LandingSessionProvider } from "@/components/monolith/LandingSession";
 import MonolithHeader from "@/components/monolith/MonolithHeader";
 import MonolithLandingShell from "@/components/monolith/MonolithLandingShell";
 import PublicMapLoader, { RetryPublicMap } from "@/components/PublicMapLoader";
@@ -9,7 +10,7 @@ export const instant = false;
 
 export default function Home() {
   return (
-    <>
+    <LandingSessionProvider>
       <MonolithHeader />
       <MonolithLandingShell
         mapSlot={
@@ -24,7 +25,7 @@ export default function Home() {
           </Suspense>
         }
       />
-    </>
+    </LandingSessionProvider>
   );
 }
 

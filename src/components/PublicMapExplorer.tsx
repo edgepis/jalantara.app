@@ -1,6 +1,7 @@
 "use client";
 
 import "leaflet/dist/leaflet.css";
+import { useLandingAccount } from "./monolith/LandingSession";
 import Link from "next/link";
 import L from "leaflet";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -55,8 +56,12 @@ export default function PublicMapExplorer({
   reports: PublicReportPoint[];
   regionNames?: string[];
 }) {
+  const { actionHref, actionLabel } = useLandingAccount();
   const [map, setMap] = useState<L.Map | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  const pendingFit = useRef<IntersectionObserver | null>(null);
+  const [touchPan, setTouchPan] = useState(false);
+  const touchScreen = window.matchMedia("(any-pointer: coarse)").matches;
   const markers = useRef(new Map<string, L.Marker>());
   const [region, setRegion] = useState("Semua wilayah");
   const [status, setStatus] = useState("Semua status");
@@ -84,16 +89,34 @@ export default function PublicMapExplorer({
   useEffect(() => {
     if (!map) return;
     const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
-      observer.disconnect();
+      if (!entry.isIntersecting || pendingFit.current !== observer) return;
+      cancelFit();
       showResults(map, filteredReports);
     });
+    pendingFit.current = observer;
     observer.observe(map.getContainer());
-    return () => observer.disconnect();
+    map.on("dragstart zoomstart", cancelFit);
+    return () => {
+      cancelFit();
+      map.off("dragstart zoomstart", cancelFit);
+    };
   }, [map, filteredReports]);
+
+  function cancelFit() {
+    pendingFit.current?.disconnect();
+    pendingFit.current = null;
+  }
+
+  function toggleTouchPan() {
+    if (!map) return;
+    if (touchPan) map.dragging.disable();
+    else map.dragging.enable();
+    setTouchPan(!touchPan);
+  }
 
   function selectReport(report: PublicReportPoint) {
     if (!map) return;
+    cancelFit();
     setSelected(report.id);
     map.setView([report.latitude, report.longitude], 16, { animate: false });
     markers.current.get(report.id)?.openPopup();
@@ -101,6 +124,7 @@ export default function PublicMapExplorer({
   }
 
   function resetView() {
+    cancelFit();
     setSelected(null);
     if (map) showResults(map, filteredReports);
   }
@@ -160,7 +184,7 @@ export default function PublicMapExplorer({
         {reports.length === 0 ? (
           <div className="report-empty">
             <p>Belum ada laporan terverifikasi.</p>
-            <Link href="/laporan/baru">Buat laporan</Link>
+            <Link href={actionHref}>{actionLabel}</Link>
           </div>
         ) : filteredReports.length === 0 ? (
           <div className="report-empty">
@@ -191,11 +215,17 @@ export default function PublicMapExplorer({
       </aside>
 
       <div className="public-map-canvas">
+        {touchScreen && (
+          <button type="button" className="map-pan" aria-pressed={touchPan} onClick={toggleTouchPan}>
+            {touchPan ? "Selesai menggeser" : "Geser peta"}
+          </button>
+        )}
         <MapContainer
           ref={setMap}
           center={[-3.44045, 114.83092]}
           zoom={17}
           scrollWheelZoom={false}
+          dragging={!touchScreen}
           className="public-leaflet"
           aria-label="Peta laporan jalan publik"
         >

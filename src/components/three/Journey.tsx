@@ -1,5 +1,6 @@
 "use client";
 
+import { useLandingAccount } from "../monolith/LandingSession";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -14,6 +15,7 @@ const stops = [
 ];
 
 export default function Journey() {
+  const { isAdmin, accountHref, actionHref, actionLabel } = useLandingAccount();
   const track = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [live, setLive] = useState(false);
@@ -119,7 +121,7 @@ export default function Journey() {
             <h1>Jalan rusak?<br /><em>Laporkan.</em></h1>
             <p className="journey-description">Tandai lokasi, kirim foto, lalu pantau tindak lanjut dari petugas.</p>
             <div className="journey-actions">
-              <Link href="/laporan/baru" className="mono-btn-amber">Buat laporan <span aria-hidden="true">→</span></Link>
+              <Link href={actionHref} className="mono-btn-amber">{actionLabel} <span aria-hidden="true">→</span></Link>
               <a className="mono-btn-ghost" href="#peta">Lihat peta <span aria-hidden="true">↓</span></a>
             </div>
           </div>
@@ -128,7 +130,7 @@ export default function Journey() {
               <p className="journey-location">{stop === 3 ? "Simulasi pelaporan" : "Banjarbaru"}</p>
               <h2>{stop === 3 ? "Tandai kerusakan" : stops[stop].label}</h2>
               {stop === 3 && <p>Foto dari tempat aman, lalu tandai lokasinya.</p>}
-              {stop === 4 && <Link href="/akun/laporan">Pantau laporan saya →</Link>}
+              {stop === 4 && <Link href={accountHref}>{isAdmin ? "Buka antrean" : "Pantau laporan saya"} →</Link>}
             </div>
           )}
         </div>

@@ -48,8 +48,16 @@ export function cameraAt(progress: number) {
     const tangent = slope(start, axis) * (1 - t) - slope(end, axis) * t;
     return position + duration * t * (1 - t) * tangent;
   }
-  return {
-    position: new Vector3(sample(1), sample(2), sample(3)),
-    target: new Vector3(sample(4), sample(5), sample(6)),
-  };
+  const position = new Vector3(sample(1), sample(2), sample(3));
+  const target = new Vector3(sample(4), sample(5), sample(6));
+  if (end === shots.length - 1) {
+    // Heading becomes unstable near vertical. Ease the bearing independently
+    // from the viewing distance during the final ascent.
+    const last = shots[start];
+    const bearing = Math.atan2(last[4] - last[1], last[3] - last[6]) * (1 - blend);
+    const radius = Math.hypot(target.x - position.x, target.z - position.z);
+    target.x = position.x + radius * Math.sin(bearing);
+    target.z = position.z - radius * Math.cos(bearing);
+  }
+  return { position, target };
 }

@@ -477,3 +477,17 @@
   .mono-map-section .public-leaflet { height: 50svh; min-height: 330px; flex: auto; }
   .mono-map-section .report-results { max-height: 195px; }
 }
+.map-pan {
+  position: absolute;
+  z-index: 950;
+  top: 10px;
+  right: 10px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 24px;
+  background: var(--pine);
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+}
+.map-pan[aria-pressed="true"] { background: var(--accent); color: var(--pine); }

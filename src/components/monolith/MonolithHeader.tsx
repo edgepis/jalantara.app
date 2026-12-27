@@ -6,12 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { signOut } from "firebase/auth";
 import { getFirebaseAuth } from "@/lib/firebase-client";
 
-type SessionInfo = {
-  authenticated: boolean;
-  name?: string;
-  email?: string;
-  role?: "REPORTER" | "ADMIN";
-};
+import { useLandingAccount } from "./LandingSession";
 
 export default function MonolithHeader() {
   const router = useRouter();
@@ -25,24 +20,9 @@ export default function MonolithHeader() {
     window.addEventListener("scroll", updateHeader, { passive: true });
     return () => window.removeEventListener("scroll", updateHeader);
   }, []);
-  const [session, setSession] = useState<SessionInfo | null>(null);
+  const { clear, isAdmin, authenticated, accountHref, accountLabel } = useLandingAccount();
   const [menuOpen, setMenuOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
-
-  useEffect(() => {
-    let active = true;
-    fetch("/api/auth/session", { cache: "no-store" })
-      .then((res) => res.json())
-      .then((data: SessionInfo) => {
-        if (active) setSession(data);
-      })
-      .catch(() => {
-        if (active) setSession({ authenticated: false });
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -63,15 +43,10 @@ export default function MonolithHeader() {
       auth ? signOut(auth) : Promise.resolve(),
       fetch("/api/auth/session/logout", { method: "POST" }),
     ]);
-    setSession({ authenticated: false });
+    clear();
     router.replace("/");
     router.refresh();
   }
-
-  const isAdmin = session?.authenticated && session.role === "ADMIN";
-  const isReporter = session?.authenticated && session.role !== "ADMIN";
-  const accountHref = isAdmin ? "/admin/laporan" : isReporter ? "/akun/laporan" : "/masuk";
-  const accountLabel = isAdmin ? "Antrean" : isReporter ? "Laporan saya" : "Masuk";
 
   return (
     <header ref={header} className="mono-header">
@@ -119,8 +94,8 @@ export default function MonolithHeader() {
             <span>Menu</span>
           </button>
 
-          <Link href="/laporan/baru" className="mono-header-cta" onClick={() => setMenuOpen(false)}>
-            Lapor
+          <Link href={isAdmin ? "/admin/rekap" : "/laporan/baru"} className="mono-header-cta" onClick={() => setMenuOpen(false)}>
+            {isAdmin ? "Rekap" : "Lapor"}
           </Link>
         </div>
       </div>
@@ -138,9 +113,7 @@ export default function MonolithHeader() {
           <a href="#peta" onClick={() => setMenuOpen(false)}>
             Peta Publik
           </a>
-          <Link href="/laporan/baru" onClick={() => setMenuOpen(false)}>
-            Buat Laporan
-          </Link>
+          {!isAdmin && <Link href="/laporan/baru" onClick={() => setMenuOpen(false)}>Buat laporan</Link>}
           <Link href={accountHref} onClick={() => setMenuOpen(false)}>
             {accountLabel}
           </Link>
@@ -156,7 +129,7 @@ export default function MonolithHeader() {
             <Link href="/dukungan" onClick={() => setMenuOpen(false)}>
               Dukungan
             </Link>
-            {session?.authenticated && (
+            {authenticated && (
               <button type="button" onClick={() => void handleLogout()}>
                 Keluar
               </button>
