@@ -12,17 +12,6 @@ export default function Home() {
     <>
       <MonolithHeader />
       <MonolithLandingShell
-        metricsSlot={
-          <Suspense
-            fallback={
-              <p className="mono-metrics-offline mono-data" role="status" aria-live="polite">
-                MEMUAT DATA PUBLIK…
-              </p>
-            }
-          >
-            <MonolithMetrics />
-          </Suspense>
-        }
         mapSlot={
           <Suspense
             fallback={
@@ -36,58 +25,6 @@ export default function Home() {
         }
       />
     </>
-  );
-}
-
-async function MonolithMetrics() {
-  await connection();
-  let data: {
-    total: number;
-    active: number;
-    completed: number;
-    regionNames: string[];
-  } | null = null;
-
-  try {
-    const [reports, regions] = await Promise.all([listPublicReports(), listRegions()]);
-    data = {
-      total: reports.length,
-      active: reports.filter((item) => item.status !== "COMPLETED").length,
-      completed: reports.filter((item) => item.status === "COMPLETED").length,
-      regionNames: regions.map((region) => region.name),
-    };
-  } catch {
-    data = null;
-  }
-
-  if (!data) {
-    return (
-      <p className="mono-metrics-offline">
-        Ringkasan data publik sedang tidak tersedia sementara.
-      </p>
-    );
-  }
-
-  return (
-    <div className="mono-metrics-block" aria-label="Ringkasan angka peta publik terverifikasi">
-      <dl className="mono-metrics-row">
-        <div>
-          <dt>Terverifikasi</dt>
-          <dd className="mono-data">{data.total}</dd>
-        </div>
-        <div>
-          <dt>Ditangani</dt>
-          <dd className="mono-data">{data.active}</dd>
-        </div>
-        <div>
-          <dt>Selesai</dt>
-          <dd className="mono-data">{data.completed}</dd>
-        </div>
-      </dl>
-      {data.regionNames.length > 0 && (
-        <p className="mono-metrics-regions">Wilayah: {data.regionNames.join(" · ")}</p>
-      )}
-    </div>
   );
 }
 

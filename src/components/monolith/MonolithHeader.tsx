@@ -15,6 +15,16 @@ type SessionInfo = {
 
 export default function MonolithHeader() {
   const router = useRouter();
+  const header = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    function updateHeader() {
+      header.current?.classList.toggle("solid", window.scrollY > 48);
+    }
+    updateHeader();
+    window.addEventListener("scroll", updateHeader, { passive: true });
+    return () => window.removeEventListener("scroll", updateHeader);
+  }, []);
   const [session, setSession] = useState<SessionInfo | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -64,20 +74,17 @@ export default function MonolithHeader() {
   const accountLabel = isAdmin ? "Antrean" : isReporter ? "Laporan saya" : "Masuk";
 
   return (
-    <header className="mono-header">
+    <header ref={header} className="mono-header">
       <div className="mono-header-inner">
         <Link href="/" className="mono-brand" aria-label="Beranda Jalantara">
           <span className="mono-brand-dot" aria-hidden="true" />
-          <strong translate="no">JALANTARA</strong>
+          <strong translate="no">Jalantara</strong>
         </Link>
 
         <nav className="mono-nav" aria-label="Navigasi utama">
-          <a href="#bukti" className="mono-nav-link">
-            Bukti
-          </a>
-          <a href="#peta" className="mono-nav-link">
-            Peta
-          </a>
+          <a href="#peta" className="mono-nav-link">Peta laporan</a>
+          <a href="#cara" className="mono-nav-link">Cara melapor</a>
+          <a href="#bukti" className="mono-nav-link">Hasil perbaikan</a>
           <Link href={accountHref} className="mono-nav-link">
             {accountLabel}
           </Link>
@@ -112,7 +119,7 @@ export default function MonolithHeader() {
             <span>Menu</span>
           </button>
 
-          <Link href="/laporan/baru" className="mono-header-cta">
+          <Link href="/laporan/baru" className="mono-header-cta" onClick={() => setMenuOpen(false)}>
             Lapor
           </Link>
         </div>
@@ -124,6 +131,7 @@ export default function MonolithHeader() {
           className="mono-mobile-drawer"
           aria-label="Navigasi seluler"
         >
+          <a href="#cara" onClick={() => setMenuOpen(false)}>Cara melapor</a>
           <a href="#bukti" onClick={() => setMenuOpen(false)}>
             Sebelum &amp; Sesudah
           </a>
