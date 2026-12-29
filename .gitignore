@@ -41,3 +41,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# banjarbaru 3D build pipeline cache & venv
+scripts/build-banjarbaru/.cache/
+scripts/build-banjarbaru/.venv/
+scripts/build-banjarbaru/__pycache__/

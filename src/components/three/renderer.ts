@@ -2,6 +2,10 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { createBanjarbaruInstances } from "./instancing";
+import { createProceduralPbrPack, enhanceCityMaterials } from "./pbrTextures";
+import { createPlanarReflection } from "./planarReflection";
+import { createPostPipeline } from "./postprocessing";
 import { cameraAt } from "./route";
 
 async function loadAsset(url: string, signal: AbortSignal) {
@@ -37,15 +41,16 @@ export async function createCity(canvas: HTMLCanvasElement, signal: AbortSignal)
   });
 
   function disposeModel() {
-    for (const geometry of geometries) geometry.dispose();
-    for (const material of materials) material.dispose();
+    for (const geo of geometries) geo.dispose();
+    for (const mat of materials) mat.dispose();
     const decodedImages = new Set<ImageBitmap>();
-    for (const texture of textures) {
-      if (texture.image instanceof ImageBitmap) decodedImages.add(texture.image);
-      texture.dispose();
+    for (const tex of textures) {
+      if (tex.image instanceof ImageBitmap) decodedImages.add(tex.image);
+      tex.dispose();
     }
     for (const image of decodedImages) image.close();
   }
+
   if (signal.aborted) {
     disposeModel();
     signal.throwIfAborted();
@@ -53,16 +58,19 @@ export async function createCity(canvas: HTMLCanvasElement, signal: AbortSignal)
 
   const renderer = new THREE.WebGLRenderer({ canvas, context });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.03;
+  renderer.toneMappingExposure = 1.02;
   renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
-  renderer.shadowMap.needsUpdate = true;
+
+  const maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   for (const texture of textures) {
-    texture.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    texture.anisotropy = Math.min(4, maxAnisotropy);
   }
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(57, 1, 0.17, 1800);
+
   const sky = new THREE.DataTexture(skyData.data, skyData.width, skyData.height, THREE.RGBAFormat, skyData.type);
   sky.colorSpace = THREE.LinearSRGBColorSpace;
   sky.mapping = THREE.EquirectangularReflectionMapping;
@@ -70,58 +78,125 @@ export async function createCity(canvas: HTMLCanvasElement, signal: AbortSignal)
   sky.magFilter = THREE.LinearFilter;
   sky.flipY = true;
   sky.needsUpdate = true;
-  scene.background = sky;
-  scene.backgroundIntensity = 1.04;
-  scene.backgroundRotation.y = 2.45;
-  scene.environment = sky;
-  scene.environmentIntensity = 0.8;
-  scene.environmentRotation.y = scene.backgroundRotation.y;
 
-  const sunlight = new THREE.DirectionalLight(0xffead1, 2.25);
-  sunlight.position.set(275, 345, 215);
+  // Generate GGX mipmapped specular IBL from the HDR equirectangular sky.
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  pmrem.compileEquirectangularShader();
+  const pmremTarget = pmrem.fromEquirectangular(sky);
+  pmrem.dispose();
+
+  scene.background = sky;
+  scene.backgroundIntensity = 0.92;
+  scene.backgroundRotation.y = 2.45;
+  scene.environment = pmremTarget.texture;
+  scene.environmentIntensity = 0.9;
+  scene.environmentRotation.y = 2.45;
+
+  // Warm golden-morning directional sun + tropical hemisphere shadow bounce.
+  const sunlight = new THREE.DirectionalLight(0xffe4bc, 2.35);
+  sunlight.position.set(275, 310, 215);
   sunlight.target.position.set(0, 0, -200);
   sunlight.castShadow = true;
-  const resolution = canvas.clientWidth < 750 ? 2048 : 4096;
-  sunlight.shadow.mapSize.setScalar(Math.min(resolution, renderer.capabilities.maxTextureSize));
+  const initWidth = canvas.clientWidth || 1024;
+  const initHeight = canvas.clientHeight || 576;
+  const isMobileInit = initWidth < 750;
+  const shadowResolution = isMobileInit ? 2048 : 4096;
+  sunlight.shadow.mapSize.setScalar(Math.min(shadowResolution, renderer.capabilities.maxTextureSize));
   Object.assign(sunlight.shadow.camera, {
-    left: -275, right: 275, top: 259, bottom: -259, near: 30, far: 1100,
+    left: -275,
+    right: 275,
+    top: 259,
+    bottom: -259,
+    near: 30,
+    far: 1100,
   });
   sunlight.shadow.camera.updateProjectionMatrix();
   sunlight.shadow.normalBias = 0.04;
   sunlight.shadow.bias = -0.00012;
-  scene.add(model.scene, sunlight, sunlight.target);
 
-  const haze = new THREE.FogExp2(0xc4d4dc, 0.00162);
+  const hemiLight = new THREE.HemisphereLight(0xcce6ff, 0x56644a, 0.42);
+  scene.add(model.scene, sunlight, sunlight.target, hemiLight);
+
+  const haze = new THREE.FogExp2(0xcbd8dc, 0.00128);
   scene.fog = haze;
 
+  // 1. Procedural PBR textures & per-role material upgrades.
+  const pbrPack = createProceduralPbrPack(maxAnisotropy);
+  const materialUpgrades = enhanceCityMaterials(model.scene, pbrPack, maxAnisotropy);
+
+  // 2. Procedural GPU instancing (streetlamps, studs, bollards, tufts, shrubs, palms, cones, motes).
+  const instances = createBanjarbaruInstances({ dense: !isMobileInit });
+  scene.add(instances.group);
+
+  // Bake static shadows once after adding both city meshes and instanced poles/palms.
+  renderer.shadowMap.needsUpdate = true;
+
+  // 3. Masked Fresnel planar wet-asphalt & plaza reflections.
+  const reflection = createPlanarReflection({
+    modelRoot: model.scene,
+    rippleNormal: pbrPack.textures.waterRippleNormal,
+    fogColor: haze.color,
+    fogDensity: haze.density,
+    width: initWidth,
+    height: initHeight,
+  });
+  scene.add(reflection.group);
+
+  // 4. HDR post-processing: selective emissive bloom + cinematic color grading.
+  const initPixelRatio = computePixelRatio(initWidth, initHeight);
+  const post = createPostPipeline(renderer, scene, camera, initWidth, initHeight, initPixelRatio);
+
+  function computePixelRatio(width: number, height: number) {
+    const safeArea = Math.max(1, width * height);
+    const resolutionScale = Math.sqrt(1700000 / safeArea);
+    return Math.min(window.devicePixelRatio || 1, 1.5, resolutionScale);
+  }
+
   function resize() {
-    const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
+    const width = Math.max(1, canvas.clientWidth);
+    const height = Math.max(1, canvas.clientHeight);
     camera.aspect = width / height;
     camera.fov = camera.aspect < 1 ? 72 : 57;
     camera.updateProjectionMatrix();
-    const resolutionScale = Math.sqrt(1700000 / (width * height));
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5, resolutionScale));
+    const pixelRatio = computePixelRatio(width, height);
+    renderer.setPixelRatio(pixelRatio);
     renderer.setSize(width, height, false);
+    reflection.resize(width, height, width < 750);
+    post.resize(width, height, pixelRatio);
   }
 
-  function draw(progress: number) {
+  function draw(progress: number, time = 0) {
     const { position, target } = cameraAt(progress);
     if (camera.aspect < 1) {
       // Keep the monument in the portrait crop during the opening descent.
       target.x += 63 * (1 - THREE.MathUtils.smoothstep(progress, 0, 0.12));
     }
-    haze.density = 0.00162 - 0.0008 * THREE.MathUtils.smoothstep(progress, 0.86, 1);
+    haze.density = 0.00128 - 0.00062 * THREE.MathUtils.smoothstep(progress, 0.86, 1);
     camera.position.copy(position);
     camera.lookAt(target);
-    renderer.render(scene, camera);
+    camera.updateMatrixWorld();
+
+    instances.update(progress, time);
+    reflection.render(renderer, scene, camera, progress, time);
+    post.render(progress);
   }
 
   function dispose() {
-    disposeModel();
+    post.dispose();
+    reflection.dispose();
+    instances.dispose();
+    materialUpgrades.dispose();
+    pbrPack.dispose();
+    pmremTarget.dispose();
     sky.dispose();
+    disposeModel();
     sunlight.shadow.dispose();
     renderer.dispose();
+  }
+
+  if (signal.aborted) {
+    dispose();
+    signal.throwIfAborted();
   }
 
   return { resize, draw, dispose };

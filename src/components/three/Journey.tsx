@@ -43,11 +43,47 @@ export default function Journey() {
       const abort = new AbortController();
       let trigger: ScrollTrigger | undefined;
       let city: Awaited<ReturnType<typeof import("./renderer").createCity>> | undefined;
-      let observer: ResizeObserver | undefined;
+      let resizeObserver: ResizeObserver | undefined;
+      let visibilityObserver: IntersectionObserver | undefined;
+      let rafId = 0;
+      let inView = true;
+      let currentProgress = 0;
+      let lastAmbientTick = 0;
+      const startTime = performance.now();
+
+      function stopAmbient() {
+        if (rafId !== 0) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+      }
+
+      function scheduleAmbient() {
+        if (abort.signal.aborted || !city || !inView || document.hidden || rafId !== 0) return;
+        const tick = (now: number) => {
+          rafId = 0;
+          if (abort.signal.aborted || !city || !inView || document.hidden) return;
+          const minInterval = element.clientWidth < 750 ? 66 : 33; // ~15fps mobile / ~30fps desktop
+          if (now - lastAmbientTick >= minInterval) {
+            lastAmbientTick = now;
+            city.draw(currentProgress, (now - startTime) * 0.001);
+          }
+          rafId = requestAnimationFrame(tick);
+        };
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function onVisibilityChange() {
+        if (document.hidden) stopAmbient();
+        else scheduleAmbient();
+      }
 
       function retire() {
         abort.abort();
-        observer?.disconnect();
+        stopAmbient();
+        document.removeEventListener("visibilitychange", onVisibilityChange);
+        visibilityObserver?.disconnect();
+        resizeObserver?.disconnect();
         trigger?.kill();
         city?.dispose();
         city = undefined;
@@ -55,7 +91,9 @@ export default function Journey() {
         setLive(false);
         setStop(0);
       }
+
       element.addEventListener("webglcontextlost", retire, { signal: abort.signal });
+
       async function load() {
         if (media.matches) return;
         const { createCity } = await import("./renderer");
@@ -65,8 +103,11 @@ export default function Journey() {
 
         setTravel(true);
         const update = (progress: number) => {
-          city?.draw(progress);
-          section.style.setProperty("--distance", (progress * 100) + "%");
+          currentProgress = progress;
+          const elapsed = (performance.now() - startTime) * 0.001;
+          lastAmbientTick = performance.now();
+          city?.draw(progress, elapsed);
+          section.style.setProperty("--distance", progress * 100 + "%");
           const active = stops.findLastIndex((item) => progress >= item.progress - 0.065);
           setStop(active);
         };
@@ -78,14 +119,31 @@ export default function Journey() {
           onUpdate: (self) => update(self.progress),
         });
         update(trigger.progress);
-        observer = new ResizeObserver(() => {
+
+        resizeObserver = new ResizeObserver(() => {
           city?.resize();
           trigger?.refresh();
           update(trigger?.progress ?? 0);
         });
-        observer.observe(element);
+        resizeObserver.observe(element);
+
+        if ("IntersectionObserver" in window) {
+          visibilityObserver = new IntersectionObserver(
+            ([entry]) => {
+              inView = Boolean(entry?.isIntersecting);
+              if (inView) scheduleAmbient();
+              else stopAmbient();
+            },
+            { threshold: 0.01 },
+          );
+          visibilityObserver.observe(section);
+        }
+        document.addEventListener("visibilitychange", onVisibilityChange);
+        scheduleAmbient();
+
         setLive(true);
       }
+
       load().catch(() => {
         if (!abort.signal.aborted) retire();
       });
