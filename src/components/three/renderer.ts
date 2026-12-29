@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+import { dynamicFov } from "./motion";
 import { createBanjarbaruInstances } from "./instancing";
 import { createProceduralPbrPack, enhanceCityMaterials } from "./pbrTextures";
 import { createPlanarReflection } from "./planarReflection";
@@ -143,8 +144,14 @@ export async function createCity(canvas: HTMLCanvasElement, signal: AbortSignal)
   scene.add(reflection.group);
 
   // 4. HDR post-processing: selective emissive bloom + cinematic color grading.
-  const initPixelRatio = computePixelRatio(initWidth, initHeight);
-  const post = createPostPipeline(renderer, scene, camera, initWidth, initHeight, initPixelRatio);
+  let currentWidth = Math.max(1, initWidth);
+  let currentHeight = Math.max(1, initHeight);
+  let baseFov = currentWidth / currentHeight < 1 ? 72 : 57;
+  let basePixelRatio = computePixelRatio(currentWidth, currentHeight);
+  let activePixelRatio = basePixelRatio;
+  let emaMs = 12;
+  let wasMoving = false;
+  const post = createPostPipeline(renderer, scene, camera, currentWidth, currentHeight, basePixelRatio);
 
   function computePixelRatio(width: number, height: number) {
     const safeArea = Math.max(1, width * height);
@@ -152,20 +159,61 @@ export async function createCity(canvas: HTMLCanvasElement, signal: AbortSignal)
     return Math.min(window.devicePixelRatio || 1, 1.5, resolutionScale);
   }
 
-  function resize() {
-    const width = Math.max(1, canvas.clientWidth);
-    const height = Math.max(1, canvas.clientHeight);
-    camera.aspect = width / height;
-    camera.fov = camera.aspect < 1 ? 72 : 57;
-    camera.updateProjectionMatrix();
-    const pixelRatio = computePixelRatio(width, height);
-    renderer.setPixelRatio(pixelRatio);
-    renderer.setSize(width, height, false);
-    reflection.resize(width, height, width < 750);
-    post.resize(width, height, pixelRatio);
+  function applyPixelRatio(scale: number) {
+    const nextRatio = Math.max(0.65, basePixelRatio * scale);
+    if (Math.abs(nextRatio - activePixelRatio) < 0.02) return;
+    activePixelRatio = nextRatio;
+    renderer.setPixelRatio(activePixelRatio);
+    renderer.setSize(currentWidth, currentHeight, false);
+    post.resize(currentWidth, currentHeight, activePixelRatio);
   }
 
-  function draw(progress: number, time = 0) {
+  function resize() {
+    currentWidth = Math.max(1, canvas.clientWidth);
+    currentHeight = Math.max(1, canvas.clientHeight);
+    camera.aspect = currentWidth / currentHeight;
+    baseFov = camera.aspect < 1 ? 72 : 57;
+    camera.fov = baseFov;
+    camera.updateProjectionMatrix();
+    basePixelRatio = computePixelRatio(currentWidth, currentHeight);
+    activePixelRatio = basePixelRatio;
+    renderer.setPixelRatio(activePixelRatio);
+    renderer.setSize(currentWidth, currentHeight, false);
+    reflection.resize(currentWidth, currentHeight, currentWidth < 750);
+    post.resize(currentWidth, currentHeight, activePixelRatio);
+  }
+
+  function draw(
+    progress: number,
+    time = 0,
+    options?: { velocity?: number; moving?: boolean },
+  ) {
+    const velocity = options?.velocity ?? 0;
+    const moving = options?.moving ?? false;
+    const settledEdge = wasMoving && !moving;
+    wasMoving = moving;
+
+    const nextFov = dynamicFov(baseFov, moving ? velocity : 0);
+    if (Math.abs(nextFov - camera.fov) > 0.01) {
+      camera.fov = nextFov;
+      camera.updateProjectionMatrix();
+    }
+
+    let reflectionRefreshMs = 0;
+    if (moving) {
+      if (emaMs >= 24) {
+        reflectionRefreshMs = 70;
+        applyPixelRatio(0.82);
+      } else if (emaMs >= 14) {
+        reflectionRefreshMs = 36;
+        applyPixelRatio(1);
+      } else {
+        applyPixelRatio(1);
+      }
+    } else if (settledEdge || Math.abs(activePixelRatio - basePixelRatio) >= 0.02) {
+      applyPixelRatio(1);
+    }
+
     const { position, target } = cameraAt(progress);
     if (camera.aspect < 1) {
       // Keep the monument in the portrait crop during the opening descent.
@@ -176,9 +224,14 @@ export async function createCity(canvas: HTMLCanvasElement, signal: AbortSignal)
     camera.lookAt(target);
     camera.updateMatrixWorld();
 
+    const frameStart = performance.now();
     instances.update(progress, time);
-    reflection.render(renderer, scene, camera, progress, time);
+    reflection.render(renderer, scene, camera, progress, time, reflectionRefreshMs);
     post.render(progress);
+    if (moving) {
+      const elapsedMs = performance.now() - frameStart;
+      emaMs = emaMs * 0.8 + Math.min(elapsedMs, 80) * 0.2;
+    }
   }
 
   function dispose() {

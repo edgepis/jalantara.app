@@ -18,6 +18,7 @@ export interface PlanarReflectionHandle {
     camera: THREE.PerspectiveCamera,
     progress: number,
     time: number,
+    minRefreshMs?: number,
   ) => void;
   dispose: () => void;
 }
@@ -191,9 +192,10 @@ function createReflectionMaterial(
 }
 
 function allocateTarget(width: number, height: number, isMobile: boolean): THREE.WebGLRenderTarget {
-  const scale = isMobile ? 0.35 : 0.5;
-  const rtW = Math.min(1024, Math.max(128, Math.round(width * scale)));
-  const rtH = Math.min(1024, Math.max(128, Math.round(height * scale)));
+  const scale = isMobile ? 0.3 : 0.42;
+  const maxDim = isMobile ? 512 : 768;
+  const rtW = Math.min(maxDim, Math.max(128, Math.round(width * scale)));
+  const rtH = Math.min(maxDim, Math.max(128, Math.round(height * scale)));
   return new THREE.WebGLRenderTarget(rtW, rtH, {
     type: THREE.HalfFloatType,
     format: THREE.RGBAFormat,
@@ -240,6 +242,7 @@ export function createPlanarReflection(options: PlanarReflectionOptions): Planar
   const lastCamQuat = new THREE.Quaternion();
   let resizeRevision = 0;
   let lastResizeRevision = -1;
+  let lastRenderMs = -Infinity;
 
   modelRoot.updateMatrixWorld(true);
 
@@ -349,6 +352,7 @@ export function createPlanarReflection(options: PlanarReflectionOptions): Planar
     camera: THREE.PerspectiveCamera,
     progress: number,
     time: number,
+    minRefreshMs = 0,
   ) {
     camera.updateMatrixWorld();
     cameraWorldPosition.setFromMatrixPosition(camera.matrixWorld);
@@ -373,12 +377,18 @@ export function createPlanarReflection(options: PlanarReflectionOptions): Planar
     }
     group.visible = true;
 
+    const resizeChanged = lastResizeRevision !== resizeRevision;
     const camMoved =
-      lastResizeRevision !== resizeRevision ||
+      resizeChanged ||
       lastCamPos.distanceToSquared(cameraWorldPosition) > EPS * EPS ||
       Math.abs(1 - Math.abs(lastCamQuat.dot(camera.quaternion))) > EPS;
 
     if (!camMoved) return;
+
+    const now = performance.now();
+    if (!resizeChanged && minRefreshMs > 0 && now - lastRenderMs < minRefreshMs) {
+      return;
+    }
 
     view.subVectors(planePoint, cameraWorldPosition);
     if (view.dot(planeNormal) > 0) {
@@ -465,6 +475,7 @@ export function createPlanarReflection(options: PlanarReflectionOptions): Planar
     lastCamPos.copy(cameraWorldPosition);
     lastCamQuat.copy(camera.quaternion);
     lastResizeRevision = resizeRevision;
+    lastRenderMs = now;
   }
 
   function dispose() {

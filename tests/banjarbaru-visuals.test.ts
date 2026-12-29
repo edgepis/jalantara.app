@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
 import { computeBanjarbaruInstances } from "../src/components/three/instancing";
+import { cinematicEase, dampProgress, dynamicFov, flightDuration } from "../src/components/three/motion";
 import { createProceduralPbrPack } from "../src/components/three/pbrTextures";
 import { colorGradeAt } from "../src/components/three/postprocessing";
 import { cameraAt } from "../src/components/three/route";
@@ -116,4 +117,62 @@ test("color grading parameters are bounded and relax for the top-down map handof
   const topDown = colorGradeAt(1);
   assert.ok(topDown.vignette < street.vignette);
   assert.ok(topDown.bloomStrength < street.bloomStrength);
+});
+
+test("cinematicEase is clamped, exact at endpoints, symmetric, and strictly increasing", () => {
+  assert.equal(cinematicEase(-0.5), 0);
+  assert.equal(cinematicEase(0), 0);
+  assert.equal(cinematicEase(1), 1);
+  assert.equal(cinematicEase(1.4), 1);
+  assert.ok(Math.abs(cinematicEase(0.5) - 0.5) < 1e-6);
+
+  let prev = -1;
+  for (let i = 0; i <= 40; i++) {
+    const t = i / 40;
+    const v = cinematicEase(t);
+    assert.ok(v > prev, `cinematicEase must increase at t=${t}: ${v} <= ${prev}`);
+    assert.ok(Math.abs(v + cinematicEase(1 - t) - 1) < 1e-6, `symmetry at t=${t}`);
+    prev = v;
+  }
+});
+
+test("flightDuration returns 0 for noop moves and scales smoothly inside [1.5, 3.9]", () => {
+  assert.equal(flightDuration(0.43, 0.43), 0);
+  assert.equal(flightDuration(0.5, 0.50005), 0);
+
+  const shortHop = flightDuration(0, 0.05);
+  const mediumHop = flightDuration(0, 0.43);
+  const fullHop = flightDuration(0, 1);
+
+  assert.ok(shortHop >= 1.5 && shortHop <= 3.9);
+  assert.ok(mediumHop > shortHop && mediumHop < fullHop);
+  assert.ok(fullHop >= 1.5 && fullHop <= 3.9);
+  assert.equal(flightDuration(0.85, 0.18), flightDuration(0.18, 0.85));
+});
+
+test("dampProgress converges monotonically without overshoot and snaps when settled", () => {
+  assert.equal(dampProgress(0.43, 0.43005, 0.016), 0.43005);
+
+  let current = 0;
+  const target = 0.66;
+  for (let i = 0; i < 120; i++) {
+    const next = dampProgress(current, target, 1 / 60, 7.5);
+    assert.ok(next >= current && next <= target, `monotonic no-overshoot at frame ${i}: ${next}`);
+    current = next;
+  }
+  assert.equal(current, target);
+
+  // dt clamped to 0.1s so tab resume never teleports in one step.
+  const hugeDt = dampProgress(0, 1, 5.0, 7.5);
+  const clampedDt = dampProgress(0, 1, 0.1, 7.5);
+  assert.equal(hugeDt, clampedDt);
+  assert.ok(hugeDt < 1);
+});
+
+test("dynamicFov increases with speed magnitude and caps at +2.6 degrees", () => {
+  assert.equal(dynamicFov(57, 0), 57);
+  assert.equal(dynamicFov(57, -0.1), dynamicFov(57, 0.1));
+  assert.ok(dynamicFov(57, 0.1) > 57);
+  assert.equal(dynamicFov(57, 5), 59.6);
+  assert.equal(dynamicFov(72, -10), 74.6);
 });

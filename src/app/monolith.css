@@ -205,7 +205,16 @@
 .mono-btn-ghost { color: white; border: 1px solid #ffffffa3; background: #041c18a6; }
 .mono-btn-ghost:hover { background: #081f19; }
 .journey-actions a span, .mono-closing a span { font: 22px/1 var(--font-sans); }
-.journey-caption { position: absolute; top: max(115px,17svh); text-shadow: 0 2px 14px #031713aa; }
+@keyframes journey-caption-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.journey-caption {
+  position: absolute;
+  top: max(115px,17svh);
+  text-shadow: 0 2px 14px #031713aa;
+  animation: journey-caption-in 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
 .journey-caption h2 { font-size: clamp(32px,4.2vw,72px); letter-spacing: -.035em; line-height: 1; }
 .journey-caption .journey-location { margin-bottom: 10px; }
 .journey-caption a, .journey-caption h2+p { display: inline-block; margin-top: 16px; font-size: 18px; }
@@ -230,15 +239,33 @@
   font-size: 14px;
   font-weight: 550;
   color: #f6f8f5;
+  transition: color 0.32s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .journey-stops button[aria-current], .journey-stops button:hover { color: var(--accent); border-color: currentColor; }
 .journey-next { justify-self: end; gap: 14px; min-height: 44px; font: 12px var(--code); text-transform: uppercase; letter-spacing: .05em; }
 .journey-next span:last-child { display: grid; place-items: center; font: 22px var(--font-sans); width: 44px; height: 44px; border-radius: 50%; border: 1px solid #fffc; }
 .journey-source { grid-column: 1/-1; justify-content: space-between; font-size: 12px; color: #dae2d8; }
 .journey-source a { text-decoration: underline; text-underline-offset: 3px; padding-block: 6px; }
+.journey-stops::before {
+  content: "";
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  height: 2px;
+  width: var(--distance, 0%);
+  background: var(--accent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 70%, transparent);
+  pointer-events: none;
+}
 .journey-stops::after {
-  content: ""; position: absolute; bottom: -2px; height: 4px; width: 4px;
-  background: var(--accent); border-radius: 100%; left: var(--distance, 0);
+  content: ""; position: absolute; bottom: -3px; height: 6px; width: 6px;
+  background: var(--accent); border-radius: 100%; left: var(--distance, 0%);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .journey-caption { animation: none; }
+  .journey-stops button { transition: none; }
 }
 .section-pad { padding-block: clamp(60px,7vw,118px); }
 .section-label { margin-bottom: 18px; display: flex; align-items: center; gap: 12px; }

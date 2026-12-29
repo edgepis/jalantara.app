@@ -169,7 +169,7 @@ export function createPostPipeline(
 
   try {
     const maxSamples = renderer.capabilities.maxSamples ?? 0;
-    const samples = Math.min(isMobile ? 2 : 4, maxSamples);
+    const samples = Math.min(isMobile ? 0 : 2, maxSamples);
 
     renderTarget = new THREE.WebGLRenderTarget(
       Math.max(1, Math.round(safeW * pixelRatio)),

@@ -5,6 +5,18 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import gsap from "gsap";
+import { cinematicEase, dampProgress, flightDuration } from "./motion";
+
+const MANUAL_SCROLL_KEYS = new Set([
+  "ArrowUp",
+  "ArrowDown",
+  "PageUp",
+  "PageDown",
+  "Home",
+  "End",
+  " ",
+  "Spacebar",
+]);
 
 const stops = [
   { label: "Tugu Nol Kilometer", progress: 0 },
@@ -18,6 +30,7 @@ export default function Journey() {
   const { isAdmin, accountHref, actionHref, actionLabel } = useLandingAccount();
   const track = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const flyToRef = useRef<((progress: number) => void) | null>(null);
   const [live, setLive] = useState(false);
   const [stop, setStop] = useState(0);
 
@@ -47,40 +60,118 @@ export default function Journey() {
       let visibilityObserver: IntersectionObserver | undefined;
       let rafId = 0;
       let inView = true;
-      let currentProgress = 0;
+      let targetProgress = 0;
+      let displayedProgress = 0;
+      let lastStop = 0;
+      let lastTickTime = 0;
       let lastAmbientTick = 0;
+      let flight: { from: number; to: number; startTime: number; duration: number } | null = null;
       const startTime = performance.now();
 
-      function stopAmbient() {
+      function scrollTopFor(progress: number) {
+        const top = section.getBoundingClientRect().top + window.scrollY;
+        const travel = Math.max(1, section.offsetHeight - element.clientHeight);
+        return top + travel * progress;
+      }
+
+      function syncDom(progress: number) {
+        section.style.setProperty("--distance", progress * 100 + "%");
+        const active = stops.findLastIndex((item) => progress >= item.progress - 0.065);
+        if (active !== lastStop) {
+          lastStop = active;
+          setStop(active);
+        }
+      }
+
+      function stopLoop() {
         if (rafId !== 0) {
           cancelAnimationFrame(rafId);
           rafId = 0;
         }
+        lastTickTime = 0;
       }
 
-      function scheduleAmbient() {
-        if (abort.signal.aborted || !city || !inView || document.hidden || rafId !== 0) return;
-        const tick = (now: number) => {
-          rafId = 0;
-          if (abort.signal.aborted || !city || !inView || document.hidden) return;
-          const minInterval = element.clientWidth < 750 ? 66 : 33; // ~15fps mobile / ~30fps desktop
+      function tick(now: number) {
+        rafId = 0;
+        if (abort.signal.aborted || !city || !inView || document.hidden) return;
+        const dt = lastTickTime > 0 ? (now - lastTickTime) * 0.001 : 0.016;
+        lastTickTime = now;
+        const elapsed = (now - startTime) * 0.001;
+
+        if (flight) {
+          const t = Math.min(1, Math.max(0, (now - flight.startTime) / (flight.duration * 1000)));
+          const next = flight.from + (flight.to - flight.from) * cinematicEase(t);
+          const velocity = dt > 1e-4 ? (next - displayedProgress) / dt : 0;
+          displayedProgress = next;
+          targetProgress = next;
+          window.scrollTo({ top: scrollTopFor(next), behavior: "instant" });
+          const stillFlying = t < 1;
+          if (!stillFlying) {
+            flight = null;
+          }
+          lastAmbientTick = now;
+          city.draw(displayedProgress, elapsed, { velocity, moving: stillFlying });
+          syncDom(displayedProgress);
+          rafId = requestAnimationFrame(tick);
+          return;
+        }
+
+        const prev = displayedProgress;
+        const next = dampProgress(displayedProgress, targetProgress, dt, 7.5);
+        const changed = Math.abs(next - prev) >= 1e-4 || Math.abs(next - targetProgress) >= 1e-4;
+        if (changed) {
+          const velocity = dt > 1e-4 ? (next - prev) / dt : 0;
+          displayedProgress = next;
+          lastAmbientTick = now;
+          city.draw(displayedProgress, elapsed, {
+            velocity,
+            moving: Math.abs(next - targetProgress) >= 1e-4,
+          });
+          syncDom(displayedProgress);
+        } else {
+          const minInterval = element.clientWidth < 750 ? 83 : 42; // ~12fps mobile / ~24fps desktop
           if (now - lastAmbientTick >= minInterval) {
             lastAmbientTick = now;
-            city.draw(currentProgress, (now - startTime) * 0.001);
+            city.draw(displayedProgress, elapsed, { velocity: 0, moving: false });
           }
-          rafId = requestAnimationFrame(tick);
-        };
+        }
+
         rafId = requestAnimationFrame(tick);
       }
 
+      function ensureLoop() {
+        if (abort.signal.aborted || !city || !inView || document.hidden || rafId !== 0) return;
+        rafId = requestAnimationFrame(tick);
+      }
+
+      function cancelFlight() {
+        if (!flight) return;
+        flight = null;
+        if (trigger) targetProgress = trigger.progress;
+        ensureLoop();
+      }
+
+      function onUserKey(event: KeyboardEvent) {
+        if (MANUAL_SCROLL_KEYS.has(event.key)) cancelFlight();
+      }
+
       function onVisibilityChange() {
-        if (document.hidden) stopAmbient();
-        else scheduleAmbient();
+        if (document.hidden) {
+          cancelFlight();
+          stopLoop();
+        } else {
+          ensureLoop();
+        }
       }
 
       function retire() {
         abort.abort();
-        stopAmbient();
+        flyToRef.current = null;
+        flight = null;
+        stopLoop();
+        window.removeEventListener("wheel", cancelFlight);
+        window.removeEventListener("touchstart", cancelFlight);
+        window.removeEventListener("keydown", onUserKey);
         document.removeEventListener("visibilitychange", onVisibilityChange);
         visibilityObserver?.disconnect();
         resizeObserver?.disconnect();
@@ -102,28 +193,64 @@ export default function Journey() {
         if (abort.signal.aborted) return city.dispose();
 
         setTravel(true);
-        const update = (progress: number) => {
-          currentProgress = progress;
-          const elapsed = (performance.now() - startTime) * 0.001;
-          lastAmbientTick = performance.now();
-          city?.draw(progress, elapsed);
-          section.style.setProperty("--distance", progress * 100 + "%");
-          const active = stops.findLastIndex((item) => progress >= item.progress - 0.065);
-          setStop(active);
-        };
         city.resize();
         trigger = ScrollTrigger.create({
           trigger: section,
           start: "top top",
           end: () => "+=" + (section.offsetHeight - element.clientHeight),
-          onUpdate: (self) => update(self.progress),
+          onUpdate: (self) => {
+            if (flight) return;
+            targetProgress = self.progress;
+            ensureLoop();
+          },
         });
-        update(trigger.progress);
+        targetProgress = trigger.progress;
+        displayedProgress = trigger.progress;
+        lastAmbientTick = performance.now();
+        syncDom(displayedProgress);
+        city.draw(displayedProgress, (lastAmbientTick - startTime) * 0.001, {
+          velocity: 0,
+          moving: false,
+        });
+
+        flyToRef.current = (destination: number) => {
+          const clamped = Math.min(1, Math.max(0, destination));
+          const duration = flightDuration(displayedProgress, clamped);
+          if (duration <= 0) {
+            cancelFlight();
+            window.scrollTo({ top: scrollTopFor(clamped), behavior: "instant" });
+            targetProgress = clamped;
+            displayedProgress = clamped;
+            syncDom(displayedProgress);
+            city?.draw(displayedProgress, (performance.now() - startTime) * 0.001, {
+              velocity: 0,
+              moving: false,
+            });
+            return;
+          }
+          flight = {
+            from: displayedProgress,
+            to: clamped,
+            startTime: performance.now(),
+            duration,
+          };
+          inView = true;
+          ensureLoop();
+        };
 
         resizeObserver = new ResizeObserver(() => {
           city?.resize();
           trigger?.refresh();
-          update(trigger?.progress ?? 0);
+          if (!flight) {
+            targetProgress = trigger?.progress ?? 0;
+            displayedProgress = targetProgress;
+          }
+          syncDom(displayedProgress);
+          city?.draw(displayedProgress, (performance.now() - startTime) * 0.001, {
+            velocity: 0,
+            moving: false,
+          });
+          ensureLoop();
         });
         resizeObserver.observe(element);
 
@@ -131,15 +258,18 @@ export default function Journey() {
           visibilityObserver = new IntersectionObserver(
             ([entry]) => {
               inView = Boolean(entry?.isIntersecting);
-              if (inView) scheduleAmbient();
-              else stopAmbient();
+              if (inView) ensureLoop();
+              else if (!flight) stopLoop();
             },
             { threshold: 0.01 },
           );
           visibilityObserver.observe(section);
         }
+        window.addEventListener("wheel", cancelFlight, { passive: true });
+        window.addEventListener("touchstart", cancelFlight, { passive: true });
+        window.addEventListener("keydown", onUserKey, { passive: true });
         document.addEventListener("visibilitychange", onVisibilityChange);
-        scheduleAmbient();
+        ensureLoop();
 
         setLive(true);
       }
@@ -163,9 +293,16 @@ export default function Journey() {
   }, []);
 
   function goTo(progress: number) {
+    if (flyToRef.current && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      flyToRef.current(progress);
+      return;
+    }
     const section = track.current!;
     const start = section.getBoundingClientRect().top + window.scrollY;
-    window.scrollTo({ top: start + (section.offsetHeight - canvas.current!.clientHeight) * progress, behavior: "smooth" });
+    window.scrollTo({
+      top: start + (section.offsetHeight - canvas.current!.clientHeight) * progress,
+      behavior: "instant",
+    });
   }
 
   return (
