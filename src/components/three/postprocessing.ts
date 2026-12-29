@@ -18,7 +18,7 @@ export interface ColorGradeParams {
 
 export interface PostPipelineHandle {
   active: boolean;
-  render: (progress: number) => void;
+  render: (progress: number, sunScreenPos?: THREE.Vector2, sunGlare?: number) => void;
   resize: (width: number, height: number, pixelRatio: number) => void;
   dispose: () => void;
 }
@@ -39,19 +39,19 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 export function colorGradeAt(progress: number): ColorGradeParams {
   const p = Math.max(0, Math.min(1, Number.isFinite(progress) ? progress : 0));
 
-  // Transition 1: Opening aerial (0.0) -> Street-level golden corridor (0.35..0.75)
+  // Transition 1: Opening aerial (0.0) -> Street-level golden-hour corridor (0.35..0.80)
   const street = smoothstep(0.14, 0.36, p);
   // Transition 2: Balai Kota approach -> Top-down cartographic map finish (0.85..1.0)
   const topDown = smoothstep(0.84, 0.99, p);
 
-  const exposure = lerp(lerp(1.0, 1.02, street), 0.99, topDown);
-  const contrast = lerp(lerp(1.08, 1.1, street), 1.05, topDown);
-  const saturation = lerp(lerp(1.08, 1.09, street), 1.03, topDown);
-  const vibrance = lerp(lerp(0.16, 0.17, street), 0.1, topDown);
-  const temperature = lerp(lerp(0.06, 0.068, street), 0.025, topDown);
-  const tint = lerp(lerp(0.006, 0.008, street), 0.0, topDown);
-  const vignette = lerp(lerp(0.15, 0.2, street), 0.04, topDown);
-  const bloomStrength = lerp(lerp(0.24, 0.28, street), 0.11, topDown);
+  const exposure = lerp(lerp(1.03, 1.05, street), 1.0, topDown);
+  const contrast = lerp(lerp(1.1, 1.13, street), 1.06, topDown);
+  const saturation = lerp(lerp(1.12, 1.15, street), 1.06, topDown);
+  const vibrance = lerp(lerp(0.22, 0.25, street), 0.12, topDown);
+  const temperature = lerp(lerp(0.14, 0.18, street), 0.08, topDown);
+  const tint = lerp(lerp(-0.012, -0.018, street), -0.005, topDown);
+  const vignette = lerp(lerp(0.18, 0.24, street), 0.05, topDown);
+  const bloomStrength = lerp(lerp(0.34, 0.42, street), 0.14, topDown);
 
   return {
     exposure,
@@ -78,11 +78,13 @@ export const ColorGradingShader = {
     uContrast: { value: 1.08 },
     uSaturation: { value: 1.06 },
     uVibrance: { value: 0.15 },
-    uTemperature: { value: 0.055 },
-    uTint: { value: 0.008 },
+    uTemperature: { value: 0.14 },
+    uTint: { value: -0.012 },
     uVignette: { value: 0.18 },
-    uShadowTint: { value: new THREE.Color(0x0f2d2c) },
-    uHighlightTint: { value: new THREE.Color(0xfff1d0) },
+    uShadowTint: { value: new THREE.Color(0x1b152c) },
+    uHighlightTint: { value: new THREE.Color(0xffd79e) },
+    uSunScreenPos: { value: new THREE.Vector2(0.25, 0.78) },
+    uSunGlare: { value: 0.0 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -102,6 +104,8 @@ export const ColorGradingShader = {
     uniform float uVignette;
     uniform vec3 uShadowTint;
     uniform vec3 uHighlightTint;
+    uniform vec2 uSunScreenPos;
+    uniform float uSunGlare;
     varying vec2 vUv;
 
     float luma(vec3 c) {
@@ -112,19 +116,29 @@ export const ColorGradingShader = {
       vec4 texel = texture2D(tDiffuse, vUv);
       vec3 col = clamp(texel.rgb * uExposure, 0.0, 1.0);
 
-      // Subtle temperature & tint white balance.
-      col.r += uTemperature * 0.12;
-      col.b -= uTemperature * 0.10;
-      col.g += uTint * 0.08;
+      // Warm golden-hour temperature & tint white balance.
+      col.r += uTemperature * 0.14;
+      col.b -= uTemperature * 0.11;
+      col.g += uTint * 0.10;
 
-      // Lift / gamma / gain with gentle pine shadow lift and warm morning highlights.
+      // Lift / gamma / gain with twilight indigo-plum shadows and liquid-gold highlights.
       float y = luma(col);
-      float shadowWeight = 1.0 - smoothstep(0.0, 0.55, y);
-      float highlightWeight = smoothstep(0.45, 1.0, y);
+      float shadowWeight = 1.0 - smoothstep(0.0, 0.56, y);
+      float highlightWeight = smoothstep(0.42, 1.0, y);
 
-      vec3 lifted = col + (uShadowTint - vec3(0.08)) * shadowWeight * 0.08;
-      vec3 gained = lifted * mix(vec3(1.0), uHighlightTint, highlightWeight * 0.08);
-      col = pow(clamp(gained, 0.0, 1.0), vec3(0.985));
+      vec3 lifted = col + (uShadowTint - vec3(0.09)) * shadowWeight * 0.12;
+      vec3 gained = lifted * mix(vec3(1.0), uHighlightTint, highlightWeight * 0.14);
+      col = pow(clamp(gained, 0.0, 1.0), vec3(0.978));
+
+      // Subtle screen-space golden veiling glare + delicate anamorphic streak from the sun.
+      if (uSunGlare > 0.001) {
+        vec2 toSun = vUv - uSunScreenPos;
+        float dist = length(vec2(toSun.x * 1.45, toSun.y));
+        float radial = exp(-dist * 2.55) * 0.24 + exp(-dist * 6.5) * 0.16;
+        float streak = exp(-abs(toSun.y) * 28.0) * exp(-abs(toSun.x) * 3.1) * 0.11;
+        vec3 glareCol = vec3(1.0, 0.68, 0.34);
+        col = clamp(col + glareCol * (radial + streak) * uSunGlare, 0.0, 1.0);
+      }
 
       // Perceptual vibrance (boosts muted colors more than already saturated ones).
       float maxC = max(col.r, max(col.g, col.b));
@@ -134,10 +148,11 @@ export const ColorGradingShader = {
       float vibAmt = uVibrance * (1.0 - sat);
       col = mix(vec3(gray), col, uSaturation + vibAmt);
 
-      // Soft filmic S-curve contrast around mid-gray.
+      // Soft filmic S-curve contrast around mid-gray + warm highlight roll-off.
       vec3 centered = col - 0.5;
       col = clamp(centered * uContrast + 0.5, 0.0, 1.0);
-      col = mix(col, col * col * (3.0 - 2.0 * col), 0.12);
+      col = mix(col, col * col * (3.0 - 2.0 * col), 0.14);
+      col = mix(col, col + vec3(0.03, 0.012, -0.018), highlightWeight * 0.12);
 
       // Subtle radial vignette.
       vec2 d = vUv - 0.5;
@@ -188,9 +203,9 @@ export function createPostPipeline(
     const renderPass = new RenderPass(scene, camera);
     bloomPass = new UnrealBloomPass(
       new THREE.Vector2(safeW, safeH),
-      0.24,
-      0.4,
-      1.75,
+      0.34,
+      0.56,
+      1.68,
     );
     const outputPass = new OutputPass();
     gradePass = new ShaderPass(ColorGradingShader);
@@ -210,7 +225,7 @@ export function createPostPipeline(
     active = false;
   }
 
-  function render(progress: number) {
+  function render(progress: number, sunScreenPos?: THREE.Vector2, sunGlare = 0) {
     if (!active || !composer || !bloomPass || !gradePass) {
       renderer.render(scene, camera);
       return;
@@ -224,6 +239,10 @@ export function createPostPipeline(
     gradePass.uniforms.uTemperature.value = g.temperature;
     gradePass.uniforms.uTint.value = g.tint;
     gradePass.uniforms.uVignette.value = g.vignette;
+    if (sunScreenPos) {
+      (gradePass.uniforms.uSunScreenPos.value as THREE.Vector2).copy(sunScreenPos);
+    }
+    gradePass.uniforms.uSunGlare.value = sunGlare;
     composer.render();
   }
 

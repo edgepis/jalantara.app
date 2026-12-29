@@ -4,12 +4,15 @@ export interface ProceduralPbrPack {
   textures: {
     asphaltRoughness: THREE.DataTexture;
     asphaltAo: THREE.DataTexture;
+    asphaltNormal: THREE.DataTexture;
     pavingRoughness: THREE.DataTexture;
     pavingAo: THREE.DataTexture;
+    pavingNormal: THREE.DataTexture;
     plasterRoughness: THREE.DataTexture;
     plasterAo: THREE.DataTexture;
     tilesRoughness: THREE.DataTexture;
     tilesAo: THREE.DataTexture;
+    tilesNormal: THREE.DataTexture;
     grassNormal: THREE.DataTexture;
     grassRoughness: THREE.DataTexture;
     copperNormal: THREE.DataTexture;
@@ -208,6 +211,7 @@ function buildAsphaltFields(size: number) {
   const rng = mulberry32(104729);
   const roughness = new Float32Array(size * size);
   const ao = new Float32Array(size * size);
+  const height = new Float32Array(size * size);
   for (let y = 0; y < size; y++) {
     const v = y / size;
     for (let x = 0; x < size; x++) {
@@ -224,9 +228,10 @@ function buildAsphaltFields(size: number) {
       const r = 0.72 + (1 - agg) * 0.24 + (fine - 0.5) * 0.14 - dampPatch * 0.42 - wheelWear * 0.14 + micro;
       roughness[idx] = clamp01(r);
       ao[idx] = clamp01(0.68 + agg * 0.26 + coarse * 0.08 - (1 - fine) * 0.06);
+      height[idx] = clamp01(0.45 + (1 - agg) * 0.34 + (fine - 0.5) * 0.16 - wheelWear * 0.12 - dampPatch * 0.08);
     }
   }
-  return { roughness, ao };
+  return { roughness, ao, height };
 }
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
@@ -237,6 +242,7 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 function buildPavingFields(size: number) {
   const roughness = new Float32Array(size * size);
   const ao = new Float32Array(size * size);
+  const height = new Float32Array(size * size);
   const cols = 6;
   const rows = 12;
   for (let y = 0; y < size; y++) {
@@ -253,14 +259,16 @@ function buildPavingFields(size: number) {
       const cu = colF - col;
       const edgeDist = Math.min(cu, 1 - cu, rv, 1 - rv);
       const mortar = 1 - smoothstep(0.045, 0.105, edgeDist);
+      const bevel = smoothstep(0.055, 0.16, edgeDist);
       const blockTint = hashGrid(col, row, cols * 2, 71);
       const stoneNoise = periodicFbm(u, v, 8, 3, 89);
       const r = lerp(0.56 + blockTint * 0.14 + (stoneNoise - 0.5) * 0.12, 0.94, mortar);
       roughness[idx] = clamp01(r);
       ao[idx] = clamp01(lerp(0.84 + stoneNoise * 0.14, 0.34, mortar));
+      height[idx] = clamp01(lerp(0.22, 0.72 + (blockTint - 0.5) * 0.08 + (stoneNoise - 0.5) * 0.12, bevel));
     }
   }
-  return { roughness, ao };
+  return { roughness, ao, height };
 }
 
 function buildPlasterFields(size: number) {
@@ -285,6 +293,7 @@ function buildPlasterFields(size: number) {
 function buildTilesFields(size: number) {
   const roughness = new Float32Array(size * size);
   const ao = new Float32Array(size * size);
+  const height = new Float32Array(size * size);
   const courses = 10;
   const cols = 14;
   for (let y = 0; y < size; y++) {
@@ -305,9 +314,10 @@ function buildTilesFields(size: number) {
       const weathering = periodicFbm(u, v, 6, 3, 241);
       roughness[idx] = clamp01(0.50 + (1 - ridge) * 0.22 + tileVar * 0.12 + weathering * 0.12 + lip * 0.08);
       ao[idx] = clamp01(0.56 + ridge * 0.34 - lip * 0.36 + weathering * 0.10);
+      height[idx] = clamp01(0.24 + ridge * 0.56 - lip * 0.26 + (weathering - 0.5) * 0.10);
     }
   }
-  return { roughness, ao };
+  return { roughness, ao, height };
 }
 
 function buildGrassFields(size: number) {
@@ -318,11 +328,12 @@ function buildGrassFields(size: number) {
     for (let x = 0; x < size; x++) {
       const u = x / size;
       const idx = y * size + x;
-      const clumps = periodicFbm(u, v, 8, 4, 277);
-      const blades = periodicWorley(u, v, 32, 307);
-      const stripe = 0.5 + 0.5 * Math.sin(u * Math.PI * 4);
-      height[idx] = clamp01(clumps * 0.55 + (1 - blades) * 0.45);
-      roughness[idx] = clamp01(0.72 + (1 - clumps) * 0.18 + stripe * 0.06);
+      const broad = periodicFbm(u, v, 3, 4, 277);
+      const mid = periodicFbm(u + 0.37, v - 0.21, 7, 3, 307);
+      const fine = periodicValueNoise(u, v, 24, 331);
+      // Soft isotropic turf variation (no directional corduroy stripes or Worley dots).
+      height[idx] = clamp01(0.5 + (broad - 0.5) * 0.42 + (mid - 0.5) * 0.32 + (fine - 0.5) * 0.16);
+      roughness[idx] = clamp01(0.84 + (1 - broad) * 0.08 + (fine - 0.5) * 0.06);
     }
   }
   return { height, roughness };
@@ -392,15 +403,18 @@ export function createProceduralPbrPack(maxAnisotropy = 4): ProceduralPbrPack {
   const rippleHeight = buildWaterRippleHeight(TEX_SIZE);
 
   // Byte range mapping: roughness maps multiply material.roughness (= 1.0).
-  const asphaltRoughness = makeLinearDataTexture(scalarToRgba(asphalt.roughness, TEX_SIZE, 96, 236), TEX_SIZE, maxAnisotropy);
+  const asphaltRoughness = makeLinearDataTexture(scalarToRgba(asphalt.roughness, TEX_SIZE, 72, 242), TEX_SIZE, maxAnisotropy);
   const asphaltAo = makeLinearDataTexture(scalarToRgba(asphalt.ao, TEX_SIZE, 0, 255), TEX_SIZE, maxAnisotropy);
+  const asphaltNormal = makeLinearDataTexture(heightToNormalRgba(asphalt.height, TEX_SIZE, 2.0), TEX_SIZE, maxAnisotropy);
   const pavingRoughness = makeLinearDataTexture(scalarToRgba(paving.roughness, TEX_SIZE, 0, 255), TEX_SIZE, maxAnisotropy);
   const pavingAo = makeLinearDataTexture(scalarToRgba(paving.ao, TEX_SIZE, 0, 255), TEX_SIZE, maxAnisotropy);
+  const pavingNormal = makeLinearDataTexture(heightToNormalRgba(paving.height, TEX_SIZE, 2.4), TEX_SIZE, maxAnisotropy);
   const plasterRoughness = makeLinearDataTexture(scalarToRgba(plaster.roughness, TEX_SIZE, 0, 255), TEX_SIZE, maxAnisotropy);
   const plasterAo = makeLinearDataTexture(scalarToRgba(plaster.ao, TEX_SIZE, 0, 255), TEX_SIZE, maxAnisotropy);
   const tilesRoughness = makeLinearDataTexture(scalarToRgba(tiles.roughness, TEX_SIZE, 0, 255), TEX_SIZE, maxAnisotropy);
   const tilesAo = makeLinearDataTexture(scalarToRgba(tiles.ao, TEX_SIZE, 0, 255), TEX_SIZE, maxAnisotropy);
-  const grassNormal = makeLinearDataTexture(heightToNormalRgba(grass.height, TEX_SIZE, 2.2), TEX_SIZE, maxAnisotropy);
+  const tilesNormal = makeLinearDataTexture(heightToNormalRgba(tiles.height, TEX_SIZE, 2.6), TEX_SIZE, maxAnisotropy);
+  const grassNormal = makeLinearDataTexture(heightToNormalRgba(grass.height, TEX_SIZE, 0.75), TEX_SIZE, maxAnisotropy);
   const grassRoughness = makeLinearDataTexture(scalarToRgba(grass.roughness, TEX_SIZE, 0, 255), TEX_SIZE, maxAnisotropy);
   const copperNormal = makeLinearDataTexture(heightToNormalRgba(copper.height, TEX_SIZE, 1.8), TEX_SIZE, maxAnisotropy);
   const copperRoughness = makeLinearDataTexture(scalarToRgba(copper.roughness, TEX_SIZE, 0, 255), TEX_SIZE, maxAnisotropy);
@@ -411,12 +425,15 @@ export function createProceduralPbrPack(maxAnisotropy = 4): ProceduralPbrPack {
   const textures = {
     asphaltRoughness,
     asphaltAo,
+    asphaltNormal,
     pavingRoughness,
     pavingAo,
+    pavingNormal,
     plasterRoughness,
     plasterAo,
     tilesRoughness,
     tilesAo,
+    tilesNormal,
     grassNormal,
     grassRoughness,
     copperNormal,
@@ -499,9 +516,10 @@ export function enhanceCityMaterials(
         metalness: 0.14,
         clearcoat: 1.0,
         clearcoatRoughness: 0.05,
-        reflectivity: 0.95,
-        envMapIntensity: 1.75,
-        ...(isWarmInterior ? { emissive: new THREE.Color(0x3b2c16), emissiveIntensity: 0.14 } : {}),
+        reflectivity: 0.98,
+        envMapIntensity: 2.1,
+        emissive: new THREE.Color(isWarmInterior ? 0xffa642 : 0xff9838),
+        emissiveIntensity: isWarmInterior ? 0.44 : 0.20,
       });
       return;
     }
@@ -517,11 +535,11 @@ export function enhanceCityMaterials(
         });
       } else if (meshName.startsWith("Bangkal sculpture")) {
         object.material = cloneStandard(rawMat, hasVertexColors, {
-          roughness: 0.28,
-          metalness: 0.72,
-          envMapIntensity: 1.5,
-          emissive: new THREE.Color(0x3d2a08),
-          emissiveIntensity: 0.18,
+          roughness: 0.24,
+          metalness: 0.82,
+          envMapIntensity: 1.85,
+          emissive: new THREE.Color(0x5c3608),
+          emissiveIntensity: 0.24,
         });
       } else if (meshName.startsWith("Street furniture") || meshName.startsWith("Murjani western fence")) {
         object.material = cloneStandard(rawMat, hasVertexColors, {
@@ -563,20 +581,22 @@ export function enhanceCityMaterials(
         if (hasUv) {
           rawMat.roughness = 1.0;
           rawMat.roughnessMap = pbr.textures.asphaltRoughness;
-          attachAo(rawMat, pbr.textures.asphaltAo, 0.45);
-          rawMat.normalScale.set(0.72, 0.72);
+          attachAo(rawMat, pbr.textures.asphaltAo, 0.52);
+          if (!rawMat.normalMap) rawMat.normalMap = pbr.textures.asphaltNormal;
+          rawMat.normalScale.set(0.92, 0.92);
         }
-        rawMat.envMapIntensity = 1.15;
+        rawMat.envMapIntensity = 1.42;
         upgradedShared.add(rawMat);
         break;
       case "paving":
         if (hasUv) {
           rawMat.roughness = 1.0;
           rawMat.roughnessMap = pbr.textures.pavingRoughness;
-          attachAo(rawMat, pbr.textures.pavingAo, 0.5);
-          rawMat.normalScale.set(0.68, 0.68);
+          attachAo(rawMat, pbr.textures.pavingAo, 0.56);
+          if (!rawMat.normalMap) rawMat.normalMap = pbr.textures.pavingNormal;
+          rawMat.normalScale.set(0.84, 0.84);
         }
-        rawMat.envMapIntensity = 0.95;
+        rawMat.envMapIntensity = 1.18;
         upgradedShared.add(rawMat);
         break;
       case "plaster":
@@ -593,31 +613,32 @@ export function enhanceCityMaterials(
         if (hasUv) {
           rawMat.roughness = 1.0;
           rawMat.roughnessMap = pbr.textures.tilesRoughness;
-          attachAo(rawMat, pbr.textures.tilesAo, 0.55);
-          rawMat.normalScale.set(0.78, 0.78);
+          attachAo(rawMat, pbr.textures.tilesAo, 0.62);
+          if (!rawMat.normalMap) rawMat.normalMap = pbr.textures.tilesNormal;
+          rawMat.normalScale.set(0.95, 0.95);
         }
-        rawMat.envMapIntensity = 1.1;
+        rawMat.envMapIntensity = 1.3;
         upgradedShared.add(rawMat);
         break;
       case "grass":
         if (hasUv) {
           rawMat.normalMap = pbr.textures.grassNormal;
-          rawMat.normalScale.set(0.65, 0.65);
+          rawMat.normalScale.set(0.32, 0.32);
           rawMat.roughness = 1.0;
           rawMat.roughnessMap = pbr.textures.grassRoughness;
         }
-        rawMat.envMapIntensity = 0.65;
+        rawMat.envMapIntensity = 0.68;
         upgradedShared.add(rawMat);
         break;
       case "copper":
         if (hasUv) {
           rawMat.normalMap = pbr.textures.copperNormal;
-          rawMat.normalScale.set(0.45, 0.45);
+          rawMat.normalScale.set(0.58, 0.58);
           rawMat.roughness = 1.0;
           rawMat.roughnessMap = pbr.textures.copperRoughness;
         }
-        rawMat.metalness = 0.84;
-        rawMat.envMapIntensity = 1.55;
+        rawMat.metalness = 0.88;
+        rawMat.envMapIntensity = 1.9;
         upgradedShared.add(rawMat);
         break;
       case "bark":
@@ -631,31 +652,35 @@ export function enhanceCityMaterials(
         break;
       case "foliage":
         rawMat.roughness = 0.76;
-        rawMat.envMapIntensity = 0.75;
+        rawMat.envMapIntensity = 0.84;
         upgradedShared.add(rawMat);
         break;
       case "metal_roof":
         rawMat.metalness = 0.32;
         rawMat.roughness = 0.56;
-        rawMat.envMapIntensity = 0.88;
+        rawMat.envMapIntensity = 1.12;
         upgradedShared.add(rawMat);
         break;
       case "dark_shingle":
         if (hasUv) {
           rawMat.roughness = 1.0;
           rawMat.roughnessMap = pbr.textures.tilesRoughness;
-          attachAo(rawMat, pbr.textures.tilesAo, 0.55);
+          attachAo(rawMat, pbr.textures.tilesAo, 0.62);
+          if (!rawMat.normalMap) rawMat.normalMap = pbr.textures.tilesNormal;
+          rawMat.normalScale.set(0.95, 0.95);
         }
-        rawMat.envMapIntensity = 1.05;
+        rawMat.envMapIntensity = 1.3;
         upgradedShared.add(rawMat);
         break;
       case "murjani_asphalt":
         if (hasUv) {
           rawMat.roughness = 1.0;
           rawMat.roughnessMap = pbr.textures.asphaltRoughness;
-          attachAo(rawMat, pbr.textures.asphaltAo, 0.42);
+          attachAo(rawMat, pbr.textures.asphaltAo, 0.52);
+          if (!rawMat.normalMap) rawMat.normalMap = pbr.textures.asphaltNormal;
+          rawMat.normalScale.set(0.92, 0.92);
         }
-        rawMat.envMapIntensity = 1.05;
+        rawMat.envMapIntensity = 1.42;
         upgradedShared.add(rawMat);
         break;
       case "ruko_facade":
@@ -669,11 +694,11 @@ export function enhanceCityMaterials(
         upgradedShared.add(rawMat);
         break;
       case "bangkal_leaf":
-        rawMat.metalness = 0.72;
-        rawMat.roughness = 0.28;
-        rawMat.envMapIntensity = 1.55;
-        rawMat.emissive = new THREE.Color(0x3d2a08);
-        rawMat.emissiveIntensity = 0.14;
+        rawMat.metalness = 0.82;
+        rawMat.roughness = 0.24;
+        rawMat.envMapIntensity = 1.85;
+        rawMat.emissive = new THREE.Color(0x5c3608);
+        rawMat.emissiveIntensity = 0.24;
         upgradedShared.add(rawMat);
         break;
       case "chainlink":

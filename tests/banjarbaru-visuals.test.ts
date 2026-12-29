@@ -6,6 +6,7 @@ import { cinematicEase, dampProgress, dynamicFov, flightDuration } from "../src/
 import { createProceduralPbrPack } from "../src/components/three/pbrTextures";
 import { colorGradeAt } from "../src/components/three/postprocessing";
 import { cameraAt } from "../src/components/three/route";
+import { createGoldenHourSky, GOLDEN_HOUR_SUN_DIR, sampleGoldenHourSky } from "../src/components/three/sky";
 
 function hasVariance(data: Uint8Array): boolean {
   const first = data[0];
@@ -20,7 +21,10 @@ test("procedural PBR pack generates deterministic linear seamless 256x256 textur
   const packB = createProceduralPbrPack(4);
 
   const keys = Object.keys(packA.textures) as Array<keyof typeof packA.textures>;
-  assert.ok(keys.length >= 15);
+  assert.ok(keys.length >= 18, `expected >= 18 PBR textures, got ${keys.length}`);
+  assert.ok(keys.includes("asphaltNormal"));
+  assert.ok(keys.includes("pavingNormal"));
+  assert.ok(keys.includes("tilesNormal"));
 
   for (const key of keys) {
     const texA = packA.textures[key];
@@ -175,4 +179,39 @@ test("dynamicFov increases with speed magnitude and caps at +2.6 degrees", () =>
   assert.ok(dynamicFov(57, 0.1) > 57);
   assert.equal(dynamicFov(57, 5), 59.6);
   assert.equal(dynamicFov(72, -10), 74.6);
+});
+
+test("golden-hour HDR sky is deterministic, warm at horizon, cool at zenith, and peaks at sun", () => {
+  const [sunR, sunG, sunB] = sampleGoldenHourSky(
+    GOLDEN_HOUR_SUN_DIR.x,
+    GOLDEN_HOUR_SUN_DIR.y,
+    GOLDEN_HOUR_SUN_DIR.z,
+  );
+  assert.ok(sunR > 2.5, `sun disk HDR radiance expected > 2.5, got ${sunR}`);
+  assert.ok(sunR > sunG && sunG > sunB, "golden sun disk must be warm");
+
+  const [horR, , horB] = sampleGoldenHourSky(
+    GOLDEN_HOUR_SUN_DIR.x,
+    0.04,
+    GOLDEN_HOUR_SUN_DIR.z,
+  );
+  assert.ok(horR > horB, `horizon should be warm (R > B), got R=${horR}, B=${horB}`);
+
+  const [zenR, , zenB] = sampleGoldenHourSky(0, 1, 0);
+  assert.ok(zenB > zenR, `zenith should be cool (B > R), got R=${zenR}, B=${zenB}`);
+
+  const skyA = createGoldenHourSky(64, 32);
+  const skyB = createGoldenHourSky(64, 32);
+  assert.equal(skyA.texture.type, THREE.HalfFloatType);
+  assert.equal(skyA.texture.mapping, THREE.EquirectangularReflectionMapping);
+  assert.equal(skyA.texture.colorSpace, THREE.LinearSRGBColorSpace);
+  assert.equal(skyA.texture.flipY, false);
+  const imgA = skyA.texture.image as { width: number; height: number; data: Uint16Array };
+  const imgB = skyB.texture.image as { width: number; height: number; data: Uint16Array };
+  assert.equal(imgA.width, 64);
+  assert.equal(imgA.height, 32);
+  assert.deepEqual(imgA.data, imgB.data);
+
+  skyA.dispose();
+  skyB.dispose();
 });

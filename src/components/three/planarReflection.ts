@@ -1,10 +1,13 @@
 import * as THREE from "three";
+import { GOLDEN_HOUR_SUN_DIR } from "./sky";
 
 export interface PlanarReflectionOptions {
   modelRoot: THREE.Object3D;
   rippleNormal: THREE.Texture;
   fogColor: THREE.Color;
   fogDensity?: number;
+  sunDir?: THREE.Vector3;
+  sunColor?: THREE.Color;
   width?: number;
   height?: number;
 }
@@ -47,6 +50,8 @@ const REFLECTION_FRAGMENT_SHADER = /* glsl */ `
   uniform vec3 uCameraPos;
   uniform vec3 uFogColor;
   uniform float uFogDensity;
+  uniform vec3 uSunDir;
+  uniform vec3 uSunColor;
   uniform vec4 uRectBounds; // minX, minZ, maxX, maxZ (zero span => corridor mesh, no rect fade)
   uniform float uEdgeFade;
   uniform float uBaseWetness;
@@ -130,7 +135,6 @@ const REFLECTION_FRAGMENT_SHADER = /* glsl */ `
     vec2 sampleUv = clamp(projUv + ripple * distortAmt, vec2(0.002), vec2(0.998));
 
     vec3 refl = texture2D(tReflection, sampleUv).rgb;
-    // Slight cool damp sheen darkening on high-energy sky values to stay grounded.
     refl = max(refl, vec3(0.0));
 
     // Schlick Fresnel term based on viewing angle above the horizontal plane.
@@ -144,14 +148,23 @@ const REFLECTION_FRAGMENT_SHADER = /* glsl */ `
     float altFade = smoothstep(115.0, 28.0, uCameraPos.y);
     float distFade = 1.0 - smoothstep(130.0, 260.0, dist);
 
-    // Match scene exponential squared fog with a grounded dark wet-bitumen puddle base.
-    vec3 wetBase = vec3(0.055, 0.068, 0.072);
-    vec3 surfaceRefl = mix(wetBase, refl * 0.92, clamp(fresnel * 1.15, 0.22, 0.96));
+    // Perturbed water surface normal for direct golden-hour sunset specular glitter.
+    float ripTilt = mix(0.06, 0.22, puddleMask);
+    vec3 waterN = normalize(vec3(ripple.x * ripTilt, 1.0, ripple.y * ripTilt));
+    vec3 halfV = normalize(viewDir + normalize(uSunDir));
+    float ndoth = max(dot(waterN, halfV), 0.0);
+    float broadSheen = pow(ndoth, 28.0) * 0.22;
+    float sharpGlitter = pow(ndoth, 140.0) * 1.45;
+    vec3 sunGlitter = uSunColor * (broadSheen + sharpGlitter) * mix(0.35, 1.0, puddleMask) * fresnel;
+
+    // Match scene exponential squared fog with a warm dusk wet-bitumen puddle base.
+    vec3 wetBase = vec3(0.074, 0.056, 0.052);
+    vec3 surfaceRefl = mix(wetBase, refl * 1.1, clamp(fresnel * 1.25, 0.28, 0.96)) + sunGlitter;
     float fogFactor = 1.0 - exp(-(uFogDensity * uFogDensity) * (dist * dist));
     vec3 finalCol = mix(surfaceRefl, uFogColor, clamp(fogFactor, 0.0, 0.85));
 
-    float alpha = wetness * mix(0.32, 0.92, fresnel) * mix(0.66, 1.0, puddleMask) * altFade * distFade * rectMask;
-    alpha = clamp(alpha, 0.0, 0.78);
+    float alpha = wetness * mix(0.34, 0.94, fresnel) * mix(0.68, 1.0, puddleMask) * altFade * distFade * rectMask;
+    alpha = clamp(alpha, 0.0, 0.84);
 
     gl_FragColor = vec4(finalCol, alpha);
   }
@@ -163,6 +176,8 @@ function createReflectionMaterial(
   textureMatrix: THREE.Matrix4,
   fogColor: THREE.Color,
   fogDensity: number,
+  sunDir: THREE.Vector3,
+  sunColor: THREE.Color,
   rectBounds: THREE.Vector4,
   edgeFade: number,
   baseWetness: number,
@@ -176,6 +191,8 @@ function createReflectionMaterial(
       uCameraPos: { value: new THREE.Vector3() },
       uFogColor: { value: fogColor.clone() },
       uFogDensity: { value: fogDensity },
+      uSunDir: { value: sunDir.clone().normalize() },
+      uSunColor: { value: sunColor.clone() },
       uRectBounds: { value: rectBounds },
       uEdgeFade: { value: edgeFade },
       uBaseWetness: { value: baseWetness },
@@ -211,6 +228,8 @@ export function createPlanarReflection(options: PlanarReflectionOptions): Planar
     rippleNormal,
     fogColor,
     fogDensity = 0.00148,
+    sunDir = GOLDEN_HOUR_SUN_DIR,
+    sunColor = new THREE.Color(0xffa852),
     width = 1024,
     height = 576,
   } = options;
@@ -260,9 +279,11 @@ export function createPlanarReflection(options: PlanarReflectionOptions): Planar
       textureMatrix,
       fogColor,
       fogDensity,
+      sunDir,
+      sunColor,
       new THREE.Vector4(0, 0, 0, 0),
       0,
-      0.16,
+      0.26,
     );
     materials.push(mat);
     const mesh = new THREE.Mesh(antasariMesh.geometry, mat);
@@ -283,9 +304,11 @@ export function createPlanarReflection(options: PlanarReflectionOptions): Planar
     textureMatrix,
     fogColor,
     fogDensity,
+    sunDir,
+    sunColor,
     new THREE.Vector4(-24, -433.5, 80, -418.5),
     3.2,
-    0.18,
+    0.29,
   );
   materials.push(balaiMat);
   const balaiSheet = new THREE.Mesh(balaiGeo, balaiMat);
@@ -304,9 +327,11 @@ export function createPlanarReflection(options: PlanarReflectionOptions): Planar
     textureMatrix,
     fogColor,
     fogDensity,
+    sunDir,
+    sunColor,
     new THREE.Vector4(-42, -1.5, 58, 15.5),
     4.0,
-    0.14,
+    0.17,
   );
   materials.push(ayaniMat);
   const ayaniSheet = new THREE.Mesh(ayaniGeo, ayaniMat);
@@ -325,9 +350,11 @@ export function createPlanarReflection(options: PlanarReflectionOptions): Planar
     textureMatrix,
     fogColor,
     fogDensity,
+    sunDir,
+    sunColor,
     new THREE.Vector4(-8, -392, 56, -266),
     3.5,
-    0.14,
+    0.17,
   );
   materials.push(murjaniMat);
   const murjaniSheet = new THREE.Mesh(murjaniGeo, murjaniMat);

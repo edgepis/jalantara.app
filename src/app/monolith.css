@@ -149,11 +149,13 @@
 .mono-hero canvas.is-ready { opacity: 1; }
 .journey-shade {
   background:
-    linear-gradient(90deg, #031511c9, #05191570 38%, transparent 71%),
-    linear-gradient(0deg, #031411f2, transparent 26%, transparent 76%, #05141260);
+    linear-gradient(90deg, #120e0dc4, #17120f68 38%, transparent 72%),
+    linear-gradient(0deg, #100c0bef, transparent 26%, transparent 76%, #14100d55);
 }
 .mono-hero:not([data-stop="0"]) .journey-shade {
-  background: linear-gradient(0deg,#031411f5,transparent 23%,transparent 54%,#021c19ae);
+  background:
+    radial-gradient(ellipse 60% 42% at 14% 26%, #0f0b0ca8, transparent 74%),
+    linear-gradient(0deg, #100c0bf2, transparent 23%, transparent 56%, #16110eb5);
 }
 .journey-content { margin-top: 2vh; }
 .journey-location, .section-label {

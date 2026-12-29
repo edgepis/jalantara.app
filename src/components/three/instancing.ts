@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { cameraAt } from "./route";
+import { GOLDEN_HOUR_SUN_DIR } from "./sky";
 
 export interface Placement {
   x: number;
@@ -294,13 +295,13 @@ export function computeBanjarbaruInstances(options: { dense?: boolean } = {}): B
     }
   }
 
-  // 8. Floating Sunlit Atmospheric Motes hovering gently along the street corridor.
-  const moteCount = dense ? 90 : 36;
+  // 8. Floating Golden-Hour Atmospheric Motes hovering gently along the street corridor.
+  const moteCount = dense ? 140 : 54;
   for (let i = 0; i < moteCount; i++) {
     const z = -20 - rng() * 390;
     const baseCx = z > -130 ? -1 : xAntasari(Math.max(-390, Math.min(-160, z)));
-    const x = baseCx + (rng() - 0.5) * 18;
-    const y = 1.6 + rng() * 6.8;
+    const x = baseCx + (rng() - 0.5) * 20;
+    const y = 1.5 + rng() * 7.2;
     // Keep floating motes away from the camera lens so none render as large bokeh blobs.
     if (!hasHorizontalClearance(x, z, 2.8, path)) continue;
     motes.push({
@@ -308,7 +309,7 @@ export function computeBanjarbaruInstances(options: { dense?: boolean } = {}): B
       y,
       z,
       rotY: rng() * Math.PI * 2,
-      scale: 0.65 + rng() * 0.75,
+      scale: 0.65 + rng() * 0.85,
     });
   }
 
@@ -531,27 +532,27 @@ export function createBanjarbaruInstances(options: { dense: boolean }): Instance
   );
   const lampLensMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0xfff2cc,
-      emissive: new THREE.Color(0xffcf70),
-      emissiveIntensity: 2.4,
+      color: 0xffe8b0,
+      emissive: new THREE.Color(0xffb94d),
+      emissiveIntensity: 3.05,
       roughness: 0.2,
       toneMapped: false,
     }),
   );
   const studGlowMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0xffe49e,
-      emissive: new THREE.Color(0xffc633),
-      emissiveIntensity: 2.15,
+      color: 0xffd98a,
+      emissive: new THREE.Color(0xffb830),
+      emissiveIntensity: 2.65,
       roughness: 0.2,
       toneMapped: false,
     }),
   );
   const bollardGlowMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0xfff0b8,
-      emissive: new THREE.Color(0xffd25a),
-      emissiveIntensity: 2.2,
+      color: 0xffe6a6,
+      emissive: new THREE.Color(0xffc64a),
+      emissiveIntensity: 2.75,
       roughness: 0.22,
       toneMapped: false,
     }),
@@ -606,7 +607,62 @@ export function createBanjarbaruInstances(options: { dense: boolean }): Instance
 
   const lenses = new THREE.InstancedMesh(lensGeo, lampLensMat, data.streetlamps.length);
   populateInstanced(lenses, data.streetlamps, 1.48, 7.26, 0);
-  group.add(poles, arms, lenses);
+
+  // Soft dusk-activated volumetric amber light cones beneath each streetlamp lantern.
+  const coneShaderVert = /* glsl */ `
+    varying vec2 vUv;
+    varying vec3 vWorldNormal;
+    varying vec3 vViewDir;
+    void main() {
+      #ifdef USE_INSTANCING
+        vec4 worldPos = modelMatrix * instanceMatrix * vec4(position, 1.0);
+        vec3 worldN = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
+      #else
+        vec4 worldPos = modelMatrix * vec4(position, 1.0);
+        vec3 worldN = normalize(mat3(modelMatrix) * normal);
+      #endif
+      vUv = uv;
+      vWorldNormal = worldN;
+      vViewDir = normalize(cameraPosition - worldPos.xyz);
+      gl_Position = projectionMatrix * viewMatrix * worldPos;
+    }
+  `;
+  const coneShaderFrag = /* glsl */ `
+    uniform vec3 uColor;
+    uniform float uOpacity;
+    uniform float uFade;
+    varying vec2 vUv;
+    varying vec3 vWorldNormal;
+    varying vec3 vViewDir;
+    void main() {
+      float vert = pow(clamp(vUv.y, 0.0, 1.0), 1.65) * smoothstep(0.0, 0.32, vUv.y) * smoothstep(1.0, 0.72, vUv.y);
+      float edge = pow(abs(dot(normalize(vWorldNormal), normalize(vViewDir))), 2.85);
+      float alpha = vert * edge * uOpacity * uFade;
+      if (alpha < 0.002) discard;
+      gl_FragColor = vec4(uColor * alpha, 1.0);
+    }
+  `;
+  const lampConeMat = trackMat(
+    new THREE.ShaderMaterial({
+      uniforms: {
+        uColor: { value: new THREE.Color(0xffb454) },
+        uOpacity: { value: 0.13 },
+        uFade: { value: 1.0 },
+      },
+      vertexShader: coneShaderVert,
+      fragmentShader: coneShaderFrag,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    }),
+  );
+  const lampConeGeo = trackGeo(new THREE.CylinderGeometry(0.18, 2.35, 6.9, 14, 1, true));
+  const lampCones = new THREE.InstancedMesh(lampConeGeo, lampConeMat, data.streetlamps.length);
+  populateInstanced(lampCones, data.streetlamps, 1.48, 3.75, 0);
+
+  group.add(poles, arms, lenses, lampCones);
 
   // 2. Cat's-Eye Road Studs.
   const studBodyGeo = trackGeo(new THREE.BoxGeometry(0.22, 0.028, 0.22));
@@ -661,9 +717,9 @@ export function createBanjarbaruInstances(options: { dense: boolean }): Instance
   // 7. Landmark Emissive Accents (Tugu Nol Kilometer & Balai Kota portico).
   const tuguGlowMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0xffe49c,
-      emissive: new THREE.Color(0xffc84a),
-      emissiveIntensity: 2.15,
+      color: 0xffdf90,
+      emissive: new THREE.Color(0xffba3b),
+      emissiveIntensity: 2.75,
       roughness: 0.25,
       toneMapped: false,
     }),
@@ -705,13 +761,43 @@ export function createBanjarbaruInstances(options: { dense: boolean }): Instance
     floodMasts.setMatrixAt(i, uplightDummy.matrix);
   }
   floodMasts.instanceMatrix.needsUpdate = true;
-  group.add(floodMasts);
+
+  // Volumetric floodlight cones beneath the 4 Murjani 17m high-mast towers.
+  const floodConeMat = trackMat(
+    new THREE.ShaderMaterial({
+      uniforms: {
+        uColor: { value: new THREE.Color(0xffb95e) },
+        uOpacity: { value: 0.11 },
+        uFade: { value: 1.0 },
+      },
+      vertexShader: coneShaderVert,
+      fragmentShader: coneShaderFrag,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    }),
+  );
+  const floodConeGeo = trackGeo(new THREE.CylinderGeometry(0.45, 7.5, 16.5, 16, 1, true));
+  const floodCones = new THREE.InstancedMesh(floodConeGeo, floodConeMat, 4);
+  for (let i = 0; i < floodPositions.length; i++) {
+    const [fx, fy, fz] = floodPositions[i];
+    const inwardX = fx < 24 ? 1.8 : -1.8;
+    uplightDummy.position.set(fx + inwardX, fy - 8.2, fz);
+    uplightDummy.rotation.set(0, 0, fx < 24 ? 0.18 : -0.18);
+    uplightDummy.scale.setScalar(1);
+    uplightDummy.updateMatrix();
+    floodCones.setMatrixAt(i, uplightDummy.matrix);
+  }
+  floodCones.instanceMatrix.needsUpdate = true;
+  group.add(floodMasts, floodCones);
 
   const balaiGlowMat = trackMat(
     new THREE.MeshStandardMaterial({
-      color: 0xfff0c2,
-      emissive: new THREE.Color(0xffe09a),
-      emissiveIntensity: 2.1,
+      color: 0xffe8b0,
+      emissive: new THREE.Color(0xffd27a),
+      emissiveIntensity: 2.75,
       roughness: 0.25,
       toneMapped: false,
     }),
@@ -790,13 +876,13 @@ export function createBanjarbaruInstances(options: { dense: boolean }): Instance
   populateInstanced(coneCaps, data.safetyCones, 0, 0.73, 0);
   simulationGroup.add(coneBodies, coneCaps);
 
-  // 9. Floating Sunlit Atmospheric Motes.
-  const moteGeo = trackGeo(new THREE.SphereGeometry(0.028, 6, 5));
+  // 9. Floating Golden-Hour Atmospheric Motes.
+  const moteGeo = trackGeo(new THREE.SphereGeometry(0.032, 6, 5));
   const moteMat = trackMat(
     new THREE.MeshBasicMaterial({
-      color: 0xffe8a6,
+      color: 0xffd17a,
       transparent: true,
-      opacity: 0.28,
+      opacity: 0.42,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       toneMapped: false,
@@ -806,14 +892,93 @@ export function createBanjarbaruInstances(options: { dense: boolean }): Instance
   populateInstanced(motesMesh, data.motes);
   group.add(motesMesh);
 
+  // 10. Volumetric Golden-Hour Sun Shafts (soft diagonal god-ray curtains aligned to sun direction).
+  const sunShaftMat = trackMat(
+    new THREE.ShaderMaterial({
+      uniforms: {
+        uColor: { value: new THREE.Color(0xffb862) },
+        uTime: { value: 0 },
+        uFade: { value: 1.0 },
+      },
+      vertexShader: /* glsl */ `
+        varying vec2 vUv;
+        varying vec3 vWorldNormal;
+        varying vec3 vViewDir;
+        varying float vDist;
+        void main() {
+          vec4 worldPos = modelMatrix * vec4(position, 1.0);
+          vUv = uv;
+          vWorldNormal = normalize(mat3(modelMatrix) * normal);
+          vec3 toCam = cameraPosition - worldPos.xyz;
+          vDist = length(toCam);
+          vViewDir = toCam / max(vDist, 0.001);
+          gl_Position = projectionMatrix * viewMatrix * worldPos;
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        uniform vec3 uColor;
+        uniform float uTime;
+        uniform float uFade;
+        varying vec2 vUv;
+        varying vec3 vWorldNormal;
+        varying vec3 vViewDir;
+        varying float vDist;
+        void main() {
+          float sx = sin(clamp(vUv.x, 0.0, 1.0) * 3.14159265);
+          float sy = sin(clamp(vUv.y, 0.0, 1.0) * 3.14159265);
+          float mask = pow(max(sx, 0.0), 2.2) * pow(max(sy, 0.0), 1.6);
+          float shimmer = 0.68 + 0.32 * sin(vUv.x * 22.0 + uTime * 0.25) * cos(vUv.x * 9.0 - uTime * 0.18);
+          float facing = pow(abs(dot(normalize(vWorldNormal), normalize(vViewDir))), 0.85);
+          float distFade = smoothstep(8.0, 26.0, vDist);
+          float alpha = mask * shimmer * facing * distFade * uFade * 0.095;
+          if (alpha < 0.0015) discard;
+          gl_FragColor = vec4(uColor * alpha, 1.0);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    }),
+  );
+  const sunShaftsGroup = new THREE.Group();
+  sunShaftsGroup.name = "GoldenHourSunShafts";
+  const shaftSpecs: Array<[number, number, number, number, number]> = [
+    [10, 14, -46, 22, 68],
+    [4, 15, -96, 24, 72],
+    [-4, 13, -158, 22, 66],
+    [14, 15, -214, 28, 76],
+    [10, 16, -278, 30, 80],
+    [18, 15, -342, 26, 74],
+    [26, 17, -412, 34, 82],
+  ];
+  const shaftUp = GOLDEN_HOUR_SUN_DIR.clone().normalize();
+  const shaftRefForward = new THREE.Vector3(0, 0, 1);
+  const shaftRight = new THREE.Vector3().crossVectors(shaftUp, shaftRefForward).normalize();
+  const shaftForward = new THREE.Vector3().crossVectors(shaftRight, shaftUp).normalize();
+  const shaftBasis = new THREE.Matrix4().makeBasis(shaftRight, shaftUp, shaftForward);
+  const shaftQuat = new THREE.Quaternion().setFromRotationMatrix(shaftBasis);
+
+  for (const [sx, sy, sz, width, length] of shaftSpecs) {
+    const geo = trackGeo(new THREE.PlaneGeometry(width, length));
+    const mesh = new THREE.Mesh(geo, sunShaftMat);
+    mesh.position.set(sx, sy, sz);
+    mesh.quaternion.copy(shaftQuat);
+    mesh.renderOrder = 3;
+    sunShaftsGroup.add(mesh);
+  }
+  group.add(sunShaftsGroup);
+
   const moteDummy = new THREE.Object3D();
+  const palmDummy = new THREE.Object3D();
 
   function update(progress: number, time: number) {
     // Pulse and fade the simulation markers cleanly before the top-down map handoff.
     const simFade = 1 - THREE.MathUtils.smoothstep(progress, 0.83, 0.91);
     simulationGroup.visible = progress < 0.91;
     if (simulationGroup.visible) {
-      const pulse = 1.95 + 0.35 * Math.sin(time * 2.6);
+      const pulse = 2.1 + 0.35 * Math.sin(time * 2.6);
       simInnerMat.emissiveIntensity = pulse * simFade;
       simInnerMat.opacity = 0.9 * simFade;
       simOuterMat.emissiveIntensity = (pulse * 0.92) * simFade;
@@ -821,20 +986,50 @@ export function createBanjarbaruInstances(options: { dense: boolean }): Instance
       const ringScale = 1 + 0.14 * (0.5 + 0.5 * Math.sin(time * 2.6));
       simOuterRing.scale.set(ringScale, 1, ringScale);
       coneBodyMat.opacity = simFade;
-      coneStrobeMat.emissiveIntensity = (1.85 + 0.45 * (0.5 + 0.5 * Math.sin(time * 4.2))) * simFade;
+      coneStrobeMat.emissiveIntensity = (2.05 + 0.45 * (0.5 + 0.5 * Math.sin(time * 4.2))) * simFade;
       coneStrobeMat.opacity = simFade;
     }
 
-    // Subtle sunlit ambient breathing on landmark lights.
-    lampLensMat.emissiveIntensity = 2.35 + 0.15 * Math.sin(time * 1.4);
-    tuguGlowMat.emissiveIntensity = 2.05 + 0.16 * Math.sin(time * 1.8);
+    // Subtle golden-hour breathing on landmark lights and streetlamps.
+    lampLensMat.emissiveIntensity = 3.25 + 0.18 * Math.sin(time * 1.4);
+    tuguGlowMat.emissiveIntensity = 3.0 + 0.2 * Math.sin(time * 1.8);
 
-    // Drift sunlit dust motes gently and fade them out when the camera climbs above street level.
     const camY = cameraAt(progress).position.y;
+
+    // Fade volumetric lamp cones & sun shafts cleanly before top-down map handoff.
+    const volFade = 1 - THREE.MathUtils.smoothstep(camY, 18, 34);
+    lampCones.visible = volFade > 0.01;
+    floodCones.visible = volFade > 0.01;
+    sunShaftsGroup.visible = volFade > 0.01;
+    if (volFade > 0.01) {
+      lampConeMat.uniforms.uFade.value = volFade;
+      floodConeMat.uniforms.uFade.value = volFade;
+      sunShaftMat.uniforms.uFade.value = volFade;
+      sunShaftMat.uniforms.uTime.value = time;
+    }
+
+    // Gentle tropical afternoon breeze on royal palm crowns.
+    if (camY < 45) {
+      for (let i = 0; i < data.palms.length; i++) {
+        const p = data.palms[i];
+        palmDummy.position.set(p.x, p.y, p.z);
+        palmDummy.rotation.set(
+          Math.cos(time * 0.92 + i * 1.3) * 0.018,
+          p.rotY,
+          Math.sin(time * 1.15 + i * 0.9) * 0.025,
+        );
+        palmDummy.scale.setScalar(p.scale);
+        palmDummy.updateMatrix();
+        palmCrowns.setMatrixAt(i, palmDummy.matrix);
+      }
+      palmCrowns.instanceMatrix.needsUpdate = true;
+    }
+
+    // Drift golden-hour dust motes gently and fade them out when climbing above street level.
     const moteFade = 1 - THREE.MathUtils.smoothstep(camY, 12, 22);
     motesMesh.visible = moteFade > 0.01;
     if (motesMesh.visible) {
-      moteMat.opacity = 0.28 * moteFade;
+      moteMat.opacity = (0.36 + 0.06 * Math.sin(time * 0.9)) * moteFade;
       for (let i = 0; i < data.motes.length; i++) {
         const m = data.motes[i];
         const phase = m.rotY;
@@ -843,7 +1038,7 @@ export function createBanjarbaruInstances(options: { dense: boolean }): Instance
           m.y + Math.sin(time * 0.5 + phase * 1.7) * 0.28,
           m.z + Math.cos(time * 0.3 + phase * 0.9) * 0.55,
         );
-        moteDummy.scale.setScalar(m.scale);
+        moteDummy.scale.setScalar(m.scale * (0.9 + 0.14 * Math.sin(time * 1.8 + phase * 2.1)));
         moteDummy.updateMatrix();
         motesMesh.setMatrixAt(i, moteDummy.matrix);
       }

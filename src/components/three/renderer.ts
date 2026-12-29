@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { HDRLoader } from "three/addons/loaders/HDRLoader.js";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { dynamicFov } from "./motion";
 import { createBanjarbaruInstances } from "./instancing";
@@ -8,6 +7,7 @@ import { createProceduralPbrPack, enhanceCityMaterials } from "./pbrTextures";
 import { createPlanarReflection } from "./planarReflection";
 import { createPostPipeline } from "./postprocessing";
 import { cameraAt } from "./route";
+import { createGoldenHourSky, GOLDEN_HOUR_SUN_DIR } from "./sky";
 
 async function loadAsset(url: string, signal: AbortSignal) {
   const response = await fetch(url, { signal });
@@ -19,11 +19,7 @@ export async function createCity(canvas: HTMLCanvasElement, signal: AbortSignal)
   const context = canvas.getContext("webgl2", { antialias: true, alpha: false });
   if (!context) throw new Error("WebGL 2 unavailable");
 
-  const [geometry, skyFile] = await Promise.all([
-    loadAsset("/art/banjarbaru.glb", signal),
-    loadAsset("/art/banjarbaru-sky.hdr", signal),
-  ]);
-  const skyData = new HDRLoader().parse(skyFile);
+  const geometry = await loadAsset("/art/banjarbaru.glb", signal);
   const model = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(geometry, "");
 
   const geometries = new Set<THREE.BufferGeometry>();
@@ -59,7 +55,7 @@ export async function createCity(canvas: HTMLCanvasElement, signal: AbortSignal)
 
   const renderer = new THREE.WebGLRenderer({ canvas, context });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.02;
+  renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
@@ -72,31 +68,26 @@ export async function createCity(canvas: HTMLCanvasElement, signal: AbortSignal)
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(57, 1, 0.17, 1800);
 
-  const sky = new THREE.DataTexture(skyData.data, skyData.width, skyData.height, THREE.RGBAFormat, skyData.type);
-  sky.colorSpace = THREE.LinearSRGBColorSpace;
-  sky.mapping = THREE.EquirectangularReflectionMapping;
-  sky.minFilter = THREE.LinearFilter;
-  sky.magFilter = THREE.LinearFilter;
-  sky.flipY = true;
-  sky.needsUpdate = true;
+  // Procedural golden-hour HDR equirectangular sky aligned 1:1 with directional sun.
+  const goldenSky = createGoldenHourSky(512, 256);
 
-  // Generate GGX mipmapped specular IBL from the HDR equirectangular sky.
+  // Generate GGX mipmapped specular IBL from the golden-hour HDR sky.
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
-  const pmremTarget = pmrem.fromEquirectangular(sky);
+  const pmremTarget = pmrem.fromEquirectangular(goldenSky.texture);
   pmrem.dispose();
 
-  scene.background = sky;
-  scene.backgroundIntensity = 0.92;
-  scene.backgroundRotation.y = 2.45;
+  scene.background = goldenSky.texture;
+  scene.backgroundIntensity = 1.0;
+  scene.backgroundRotation.y = 0;
   scene.environment = pmremTarget.texture;
-  scene.environmentIntensity = 0.9;
-  scene.environmentRotation.y = 2.45;
+  scene.environmentIntensity = 1.05;
+  scene.environmentRotation.y = 0;
 
-  // Warm golden-morning directional sun + tropical hemisphere shadow bounce.
-  const sunlight = new THREE.DirectionalLight(0xffe4bc, 2.35);
-  sunlight.position.set(275, 310, 215);
+  // Low-angle West-Northwest golden-hour sun casting long dramatic shadows eastward.
+  const sunlight = new THREE.DirectionalLight(0xffa04f, 2.75);
   sunlight.target.position.set(0, 0, -200);
+  sunlight.position.copy(sunlight.target.position).addScaledVector(GOLDEN_HOUR_SUN_DIR, 480);
   sunlight.castShadow = true;
   const initWidth = canvas.clientWidth || 1024;
   const initHeight = canvas.clientHeight || 576;
@@ -104,40 +95,46 @@ export async function createCity(canvas: HTMLCanvasElement, signal: AbortSignal)
   const shadowResolution = isMobileInit ? 2048 : 4096;
   sunlight.shadow.mapSize.setScalar(Math.min(shadowResolution, renderer.capabilities.maxTextureSize));
   Object.assign(sunlight.shadow.camera, {
-    left: -275,
-    right: 275,
-    top: 259,
-    bottom: -259,
-    near: 30,
-    far: 1100,
+    left: -320,
+    right: 320,
+    top: 280,
+    bottom: -280,
+    near: 40,
+    far: 1150,
   });
   sunlight.shadow.camera.updateProjectionMatrix();
-  sunlight.shadow.normalBias = 0.04;
-  sunlight.shadow.bias = -0.00012;
+  sunlight.shadow.normalBias = 0.055;
+  sunlight.shadow.bias = -0.00018;
 
-  const hemiLight = new THREE.HemisphereLight(0xcce6ff, 0x56644a, 0.42);
+  // Twilight lavender-peach sky bounce with cool slate-plum ground fill for warm-vs-cool depth.
+  const hemiLight = new THREE.HemisphereLight(0xd8b4b8, 0x352c40, 0.58);
   scene.add(model.scene, sunlight, sunlight.target, hemiLight);
 
-  const haze = new THREE.FogExp2(0xcbd8dc, 0.00128);
+  const fogAerial = new THREE.Color(0xdfa984);
+  const fogStreet = new THREE.Color(0xd4916a);
+  const fogTopDown = new THREE.Color(0xd9b59a);
+  const haze = new THREE.FogExp2(0xdfa680, 0.00128);
   scene.fog = haze;
 
   // 1. Procedural PBR textures & per-role material upgrades.
   const pbrPack = createProceduralPbrPack(maxAnisotropy);
   const materialUpgrades = enhanceCityMaterials(model.scene, pbrPack, maxAnisotropy);
 
-  // 2. Procedural GPU instancing (streetlamps, studs, bollards, tufts, shrubs, palms, cones, motes).
+  // 2. Procedural GPU instancing (streetlamps + cones, studs, bollards, tufts, shrubs, palms, shafts, motes).
   const instances = createBanjarbaruInstances({ dense: !isMobileInit });
   scene.add(instances.group);
 
   // Bake static shadows once after adding both city meshes and instanced poles/palms.
   renderer.shadowMap.needsUpdate = true;
 
-  // 3. Masked Fresnel planar wet-asphalt & plaza reflections.
+  // 3. Masked Fresnel planar wet-asphalt & plaza reflections with sunset glitter.
   const reflection = createPlanarReflection({
     modelRoot: model.scene,
     rippleNormal: pbrPack.textures.waterRippleNormal,
     fogColor: haze.color,
     fogDensity: haze.density,
+    sunDir: GOLDEN_HOUR_SUN_DIR,
+    sunColor: new THREE.Color(0xffaa52),
     width: initWidth,
     height: initHeight,
   });
@@ -183,6 +180,11 @@ export async function createCity(canvas: HTMLCanvasElement, signal: AbortSignal)
     post.resize(currentWidth, currentHeight, activePixelRatio);
   }
 
+  const sunWorld = new THREE.Vector3();
+  const sunNdc = new THREE.Vector3();
+  const sunScreenPos = new THREE.Vector2(0.25, 0.78);
+  const camForward = new THREE.Vector3();
+
   function draw(
     progress: number,
     time = 0,
@@ -219,15 +221,31 @@ export async function createCity(canvas: HTMLCanvasElement, signal: AbortSignal)
       // Keep the monument in the portrait crop during the opening descent.
       target.x += 63 * (1 - THREE.MathUtils.smoothstep(progress, 0, 0.12));
     }
-    haze.density = 0.00128 - 0.00062 * THREE.MathUtils.smoothstep(progress, 0.86, 1);
+    const streetFogT = THREE.MathUtils.smoothstep(progress, 0.14, 0.34);
+    const topDownFogT = THREE.MathUtils.smoothstep(progress, 0.84, 1.0);
+    haze.color.copy(fogAerial).lerp(fogStreet, streetFogT).lerp(fogTopDown, topDownFogT);
+    haze.density =
+      THREE.MathUtils.lerp(0.00124, 0.00142, streetFogT) * (1 - topDownFogT) +
+      0.00055 * topDownFogT;
+
     camera.position.copy(position);
     camera.lookAt(target);
     camera.updateMatrixWorld();
 
+    // Project distant golden-hour sun position into screen space for subtle veiling glare.
+    camera.getWorldDirection(camForward);
+    const forwardSun = THREE.MathUtils.smoothstep(camForward.dot(GOLDEN_HOUR_SUN_DIR), 0.12, 0.88);
+    const sunGlare = forwardSun * (1 - THREE.MathUtils.smoothstep(progress, 0.80, 0.92)) * 0.72;
+    if (sunGlare > 0.001) {
+      sunWorld.copy(camera.position).addScaledVector(GOLDEN_HOUR_SUN_DIR, 900);
+      sunNdc.copy(sunWorld).project(camera);
+      sunScreenPos.set(sunNdc.x * 0.5 + 0.5, sunNdc.y * 0.5 + 0.5);
+    }
+
     const frameStart = performance.now();
     instances.update(progress, time);
     reflection.render(renderer, scene, camera, progress, time, reflectionRefreshMs);
-    post.render(progress);
+    post.render(progress, sunScreenPos, sunGlare);
     if (moving) {
       const elapsedMs = performance.now() - frameStart;
       emaMs = emaMs * 0.8 + Math.min(elapsedMs, 80) * 0.2;
@@ -241,7 +259,7 @@ export async function createCity(canvas: HTMLCanvasElement, signal: AbortSignal)
     materialUpgrades.dispose();
     pbrPack.dispose();
     pmremTarget.dispose();
-    sky.dispose();
+    goldenSky.dispose();
     disposeModel();
     sunlight.shadow.dispose();
     renderer.dispose();
